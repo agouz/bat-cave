@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wealth">
+<meta name="theme-color" content="#0A1312">
+<title>Personal Wealth</title>
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+/* Calm ledger look: deep pine-ink background, warm paper text, brass accent, tabular serif numbers. */
+:root{
+  --bg:#0A1312;--bg2:#0F1B19;--card:#13211F;--card2:#182927;--line:#243935;--text:#EEF1EA;--dim:#93A79F;--faint:#5F756D;
+  --brass:#D2B878;--up:#6FD6A0;--down:#F08A78;--flat:#93A79F;
+  --c-shares:#7FC4B8;--c-gold:#E0BE62;--c-crypto:#AFA2EA;--c-cash:#86AEE0;
+  --serif:'Fraunces',Georgia,serif;--sans:'Manrope',system-ui,-apple-system,sans-serif;
+  --navh:76px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:17px;line-height:1.45;min-height:100%}
+body{
+  background:
+    radial-gradient(110% 50% at 85% -8%,rgba(210,184,120,.13) 0,transparent 55%),
+    radial-gradient(90% 45% at 0% 20%,rgba(127,196,184,.08) 0,transparent 60%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 28px),
+    var(--bg);
+  background-attachment:fixed;
+  padding:env(safe-area-inset-top) 16px calc(var(--navh) + 28px + env(safe-area-inset-bottom));
+}
+[hidden]{display:none!important}
+.wrap{max-width:600px;margin:0 auto}
+.num{font-family:var(--serif);font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum","tnum"}
+header.top{padding:20px 0 6px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--dim);font-weight:600}
+h1{font-family:var(--serif);font-weight:600;font-size:40px;line-height:1;margin:6px 0 0;letter-spacing:-.01em}
+h1 em{font-style:italic;font-weight:400;color:var(--brass)}
+
+/* states */
+.state{padding:44px 18px;text-align:center;color:var(--dim)}
+.state.err{color:var(--down)}
+.state .btn{margin-top:18px}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brass);margin:0 auto 14px;animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:600 17px var(--sans);cursor:pointer;text-decoration:none}
+.btn.primary{background:linear-gradient(180deg,#E2CB8E,#C2A564);color:#1A1508;border:none}
+.btn:active,.navb:active,.hrow:active,summary:active{transform:scale(.97)}
+
+/* hero */
+.hero{margin-top:14px;padding:22px 20px 20px;border-radius:24px;background:linear-gradient(160deg,#1A2D2A 0,#11201E 60%,#0E1A18 100%);border:1px solid var(--line);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;border:1px solid rgba(210,184,120,.18);box-shadow:0 0 0 22px rgba(210,184,120,.04),0 0 0 48px rgba(210,184,120,.025)}
+.when{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.qlabel{font-family:var(--serif);font-style:italic;font-size:20px;color:var(--brass)}
+.qdate{font-size:15px;color:var(--dim)}
+.latest-pill{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#0A1312;background:var(--brass);border-radius:99px;padding:3px 9px}
+.old-pill{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--brass);border:1px solid var(--brass);border-radius:99px;padding:2px 9px}
+.nwl{margin-top:18px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.nw{font-size:clamp(48px,15vw,68px);font-weight:600;line-height:1.02;letter-spacing:-.02em;margin-top:2px}
+.headline{margin-top:14px;font-size:16px;color:#CFD9D2;line-height:1.5}
+.minor{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.mrow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.minor .k{font-size:15px;color:var(--dim)}
+.minor .k small{display:block;font-size:13px;color:var(--faint)}
+.minor .v{font-size:24px;font-weight:600;text-align:right}
+
+/* growth lines */
+.gl{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.g{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;font-weight:600}
+.g .ar{font-size:12px}
+.g .p{font-weight:500;opacity:.9}
+.g .lb{font-weight:500;color:var(--dim);font-size:14px}
+.g.up{color:var(--up)}.g.down{color:var(--down)}.g.flat{color:var(--flat)}
+.hero .g{font-size:16px}
+
+/* section headings */
+h2{font-family:var(--serif);font-weight:600;font-size:24px;margin:30px 2px 12px;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-family:var(--sans);font-size:13px;color:var(--dim);font-weight:500;letter-spacing:.04em}
+
+/* groups */
+.stack{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--card);border:1px solid var(--line);margin-bottom:14px}
+.stack span{display:block;height:100%}
+.groups{display:grid;gap:10px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.grp .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.grp .name{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.dot{width:12px;height:12px;border-radius:4px;flex:none}
+.grp .val{font-size:28px;font-weight:600}
+.bar{height:8px;border-radius:99px;background:var(--bg2);margin:10px 0 2px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.share{font-size:14px;color:var(--dim)}
+
+/* accounts */
+.accts{display:grid;gap:10px}
+details.acct{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+details.acct[open]{background:var(--card2)}
+summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:56px;display:block}
+summary::-webkit-details-marker{display:none}
+.ah{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.an{font-weight:700;font-size:17px;display:flex;align-items:center;gap:9px}
+.ag{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-weight:600;margin-top:2px}
+.av{font-size:24px;font-weight:600;text-align:right;white-space:nowrap}
+.chev{display:inline-block;color:var(--dim);transition:transform .2s;font-size:14px;margin-left:4px}
+details[open] .chev{transform:rotate(90deg)}
+.anote{padding:0 16px 10px;font-size:14px;color:var(--dim);line-height:1.5}
+.hl{list-style:none;margin:0;padding:0 16px 8px}
+.hl li{padding:12px 0;border-top:1px solid var(--line)}
+.hl .hh{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.tk{font-weight:700;font-size:16px}
+.qty{font-size:14px;color:var(--dim);margin-top:1px}
+.hv{font-size:20px;font-weight:600;white-space:nowrap}
+.fx{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--c-cash);border:1px solid rgba(134,174,224,.5);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.none{padding:4px 16px 14px;font-size:14px;color:var(--faint)}
+
+/* chart + history */
+.chart{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 12px 10px}
+.chart svg{display:block;width:100%;height:auto}
+.chart .cap{font-size:14px;color:var(--dim);text-align:center;margin-top:4px}
+.hist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.hrow{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.hrow.on{border-color:var(--brass);background:linear-gradient(90deg,rgba(210,184,120,.1),transparent)}
+.hrow .hd{font-weight:700}.hrow .hlb{font-size:14px;color:var(--dim)}
+.hrow .hn{font-size:22px;font-weight:600}
+
+/* notes + footer */
+.notes{margin:0;padding:0 0 0 20px;color:#CFD9D2;font-size:16px}
+.notes li{margin:0 0 8px}
+.fxline{font-size:14px;color:var(--dim);margin-top:10px}
+.foot{margin-top:28px;font-size:14px;color:var(--dim);text-align:center;line-height:1.55;padding:0 8px}
+.back{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:24px;min-height:60px;border-radius:18px;background:var(--card2);border:1px solid var(--line);
+  font-family:var(--serif);font-weight:600;font-size:20px;text-decoration:none;color:var(--text)}
+.back:active{transform:scale(.97)}
+
+/* bottom nav (thumb reach) */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(to top,rgba(10,19,18,.98) 65%,rgba(10,19,18,0));}
+.navin{max-width:600px;margin:0 auto;display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center}
+.navb{height:56px;border-radius:16px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:700 24px var(--sans);cursor:pointer;display:grid;place-items:center}
+.navb:disabled{opacity:.3;cursor:default}
+.navb.mid{font-size:15px;font-weight:700;letter-spacing:.06em;display:flex;flex-direction:column;gap:0;line-height:1.15}
+.navb.mid small{font-weight:500;font-size:12px;color:var(--dim);letter-spacing:.02em}
+.navb.mid.latest{background:linear-gradient(180deg,#E2CB8E,#C2A564);color:#1A1508;border:none}
+.navb.mid.latest small{color:#3E3317}
+
+/* motion */
+.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.slide-l{animation:sl .32s cubic-bezier(.2,.8,.2,1) both}
+.slide-r{animation:sr .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sl{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes sr{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.rise,.slide-l,.slide-r,.bar i{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><div class="eyebrow">The Bat Cave</div><h1>Personal <em>Wealth</em></h1></div>
+  </header>
+
+  <div id="state" class="state" role="status" aria-live="polite"><div class="spin"></div>Opening your numbers…</div>
+  <main id="view" hidden></main>
+
+  <a class="back" href="../"><span aria-hidden="true">&#8592;</span> Back to the Bat Cave</a>
+  <div class="foot">Personal assets only (SMSF is tracked separately). Values are approximate and not financial advice.</div>
+</div>
+
+<nav class="nav" id="nav" hidden aria-label="Snapshots">
+  <div class="navin">
+    <button class="navb" id="older" type="button" aria-label="Older snapshot">&#8249;</button>
+    <button class="navb mid" id="mid" type="button"></button>
+    <button class="navb" id="newer" type="button" aria-label="Newer snapshot">&#8250;</button>
+  </div>
+</nav>
+
+<script>
+const SUPABASE_URL="https://kkdwsbbvgvklxqqumcdw.supabase.co";
+const ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrZHdzYmJ2Z3ZrbHhxcXVtY2R3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE5MTk0NzYsImV4cCI6MjA5NzQ5NTQ3Nn0.EQlC5F3LzU0uMsRlBcgBPxZg_vWiNXuRIo1J9urTo_Q";
+const OWNER="agouz";
+const sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SUPABASE_URL,ANON_KEY):null;
+const $=id=>document.getElementById(id);
+const GROUPS=["Shares","Gold","Crypto","Cash"];
+const GKEY={Shares:"shares",Gold:"gold",Crypto:"crypto",Cash:"cash"};
+const GCOL={Shares:"var(--c-shares)",Gold:"var(--c-gold)",Crypto:"var(--c-crypto)",Cash:"var(--c-cash)"};
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+let rows=[],idx=0,booting=false,first=true;
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+const isNum=v=>v!==null&&v!==undefined&&v!==""&&isFinite(Number(v));
+const fmtMoney=n=>{const v=Math.round(Math.abs(Number(n)));return (Number(n)<0&&v!==0?"-":"")+"$"+v.toLocaleString("en-AU");};
+function fmtDate(d){if(!d)return "";const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d));if(!m)return esc(d);return (+m[3])+" "+MON[+m[2]-1]+" "+m[1];}
+function fmtQty(q){
+  if(!isNum(q))return "";const n=Number(q);
+  if(Number.isInteger(n))return n.toLocaleString("en-AU");
+  const s=Math.abs(n)>=1?n.toLocaleString("en-AU",{maximumFractionDigits:4}):n.toLocaleString("en-AU",{maximumSignificantDigits:6});
+  return s;
+}
+function unitFor(group,ticker){if(group==="Crypto")return ticker;if(group==="Shares")return "units";return "";}
+
+/* one growth line: value vs base */
+function gline(value,base,label){
+  if(!isNum(value)||!isNum(base))return "";
+  const v=Number(value),b=Number(base),d=Math.round(v-b);
+  const cls=d>0?"up":d<0?"down":"flat",ar=d>0?"▲":d<0?"▼":"•";
+  const pct=b!==0?" <span class=\"p\">("+(d>0?"+":d<0?"−":"")+Math.abs((v-b)/Math.abs(b)*100).toFixed(1)+"%)</span>":"";
+  return '<div class="g '+cls+'"><span class="ar" aria-hidden="true">'+ar+'</span><span class="num">'+(d<0?"−":d>0?"+":"")+fmtMoney(Math.abs(d))+'</span>'+pct+' <span class="lb">'+esc(label)+'</span></div>';
+}
+/* overall + since-last lines for one number */
+function growth(o){
+  /* o: {value, cost, first, firstDate, prev, prevDate} */
+  let h="";
+  if(isNum(o.cost))h+=gline(o.value,o.cost,"overall");
+  else if(isNum(o.first)&&o.firstDate&&o.firstDate!==o.prevDate)h+=gline(o.value,o.first,"overall, since "+fmtDate(o.firstDate));
+  if(isNum(o.prev)&&o.prevDate)h+=gline(o.value,o.prev,"since "+fmtDate(o.prevDate));
+  return h?'<div class="gl">'+h+'</div>':"";
+}
+
+/* ---------- comparison context ---------- */
+function snapData(r){return (r&&r.data&&typeof r.data==="object")?r.data:{};}
+function findAcct(d,name){return d&&Array.isArray(d.accounts)?d.accounts.find(a=>a&&a.name===name):null;}
+function findHold(a,t){return a&&Array.isArray(a.holdings)?a.holdings.find(h=>h&&h.ticker===t):null;}
+function ctx(i){
+  const cur=rows[i],d=snapData(cur);
+  const prevRow=rows[i+1]||null,firstRow=rows.length>1&&i<rows.length-1?rows[rows.length-1]:null;
+  return {
+    d,
+    prev:prevRow?snapData(prevRow):null,prevDate:prevRow?prevRow.snapshot_date:(d.prev_date||null),
+    first:firstRow?snapData(firstRow):null,firstDate:firstRow?firstRow.snapshot_date:(d.first_date||null)
+  };
+}
+function totalOf(dd,k){return dd&&dd.totals?dd.totals[k]:undefined;}
+
+/* ---------- render ---------- */
+function render(dir){
+  const v=$("view"),c=ctx(idx),d=c.d,row=rows[idx];
+  const T=d.totals||{};
+  const nw=isNum(T.net_worth)?T.net_worth:row.net_worth;
+  const prevT=c.prev?c.prev.totals:d.prev_totals,firstT=c.first?c.first.totals:d.first_totals;
+  let h="";
+
+  /* hero */
+  h+='<section class="hero'+(first?" rise":"")+'">';
+  h+='<div class="when"><span class="qlabel">'+esc(row.label||d.quarter_label||"Snapshot")+'</span><span class="qdate">'+fmtDate(row.snapshot_date)+'</span>'+(idx===0?'<span class="latest-pill">Latest</span>':'<span class="old-pill">Past snapshot</span>')+'</div>';
+  h+='<div class="nwl">Net worth</div><div class="nw num">'+fmtMoney(nw)+'</div>';
+  h+=growth({value:nw,cost:null,first:firstT&&firstT.net_worth,firstDate:c.firstDate,prev:prevT&&prevT.net_worth,prevDate:c.prevDate});
+  if(d.headline)h+='<div class="headline">'+esc(d.headline)+'</div>';
+  if(d.minor&&isNum(d.minor.value)){
+    const m=d.minor,pm=c.prev&&c.prev.minor;
+    h+='<div class="minor"><div class="mrow"><div class="k">'+esc(m.name||"Child’s account")+'<small>Not in net worth</small></div><div class="v num">'+fmtMoney(m.value)+'</div></div>'
+      +growth({value:m.value,cost:m.cost,prev:pm?pm.value:m.prev_value,prevDate:c.prevDate})+'</div>';
+  }
+  h+='</section>';
+
+  /* groups */
+  const tot=GROUPS.reduce((s,g)=>s+(isNum(T[GKEY[g]])?Math.max(0,Number(T[GKEY[g]])):0),0)||1;
+  h+='<section'+(first?' class="rise" style="animation-delay:.12s"':'')+'><h2>By asset <small>share of total</small></h2>';
+  h+='<div class="stack" aria-hidden="true">'+GROUPS.map(g=>{const x=Number(T[GKEY[g]])||0;return x>0?'<span style="width:'+(x/tot*100).toFixed(2)+'%;background:'+GCOL[g]+'"></span>':"";}).join("")+'</div>';
+  h+='<div class="groups">'+GROUPS.map(g=>{
+    const k=GKEY[g],x=T[k];
+    if(!isNum(x))return '<div class="grp"><div class="row"><div class="name"><span class="dot" style="background:'+GCOL[g]+'"></span>'+g+'</div><div class="share">not set up</div></div></div>';
+    const pc=Math.max(0,Number(x))/tot*100,gc=d.group_costs||{};
+    return '<div class="grp"><div class="row"><div class="name"><span class="dot" style="background:'+GCOL[g]+'"></span>'+g+'</div><div class="val num">'+fmtMoney(x)+'</div></div>'
+      +'<div class="bar"><i style="width:'+pc.toFixed(2)+'%;background:'+GCOL[g]+'"></i></div><div class="share">'+pc.toFixed(1)+'% of net worth</div>'
+      +growth({value:x,cost:gc[k],first:totalOf({totals:firstT},k),firstDate:c.firstDate,prev:totalOf({totals:prevT},k),prevDate:c.prevDate})+'</div>';
+  }).join("")+'</div></section>';
+
+  /* accounts */
+  const accts=Array.isArray(d.accounts)?d.accounts:[];
+  h+='<section'+(first?' class="rise" style="animation-delay:.22s"':'')+'><h2>Accounts <small>tap to open</small></h2><div class="accts">';
+  if(!accts.length)h+='<div class="state">No accounts in this snapshot.</div>';
+  GROUPS.concat(["Other"]).forEach(g=>{
+    accts.filter(a=>a&&(g==="Other"?!GROUPS.includes(a.group):a.group===g)).forEach(a=>{
+      const pa=c.prev?findAcct(c.prev,a.name):null,fa=c.first?findAcct(c.first,a.name):null;
+      const hs=Array.isArray(a.holdings)?a.holdings:[];
+      h+='<details class="acct"><summary><div class="ah"><div><div class="an"><span class="dot" style="background:'+(GCOL[a.group]||"var(--dim)")+'"></span>'+esc(a.name)+'</div><div class="ag">'+esc(a.group||"")+(hs.length?" · "+hs.length+(hs.length===1?" holding":" holdings"):"")+' <span class="chev" aria-hidden="true">&#9656;</span></div></div>'
+        +'<div><div class="av num">'+fmtMoney(a.value)+'</div></div></div>'
+        +growth({value:a.value,cost:a.cost,first:fa?fa.value:a.first_value,firstDate:c.firstDate,prev:pa?pa.value:a.prev_value,prevDate:c.prevDate})
+        +'</summary>';
+      if(a.note)h+='<div class="anote">'+esc(a.note)+'</div>';
+      if(hs.length){
+        h+='<ul class="hl">'+hs.map(x=>{
+          const ph=pa?findHold(pa,x.ticker):null,fh=fa?findHold(fa,x.ticker):null;
+          const q=fmtQty(x.qty),u=unitFor(a.group,x.ticker);
+          return '<li><div class="hh"><div><div class="tk">'+esc(x.ticker)+(x.ccy==="USD"?'<span class="fx" title="Priced in USD, shown in AUD">USD→AUD</span>':"")+'</div>'
+            +(q?'<div class="qty num">'+esc(q)+(u?" "+esc(u):"")+'</div>':"")+'</div><div class="hv num">'+fmtMoney(x.value)+'</div></div>'
+            +growth({value:x.value,cost:x.cost,first:fh?fh.value:x.first_value,firstDate:c.firstDate,prev:ph?ph.value:x.prev_value,prevDate:c.prevDate})+'</li>';
+        }).join("")+'</ul>';
+      }else if(!a.note)h+='<div class="none">No holdings.</div>';
+      h+='</details>';
+    });
+  });
+  h+='</div></section>';
+
+  /* trend + history */
+  h+='<section'+(first?' class="rise" style="animation-delay:.32s"':'')+'><h2>Over time <small>'+rows.length+(rows.length===1?" snapshot":" snapshots")+'</small></h2>'+chart()+'<ul class="hist">';
+  rows.forEach((r,i)=>{h+='<li><button type="button" class="hrow'+(i===idx?" on":"")+'" data-i="'+i+'"'+(i===idx?' aria-current="true"':'')+'><div><div class="hd">'+fmtDate(r.snapshot_date)+'</div><div class="hlb">'+esc(r.label||"")+'</div></div><div class="hn num">'+fmtMoney(r.net_worth)+'</div></button></li>';});
+  h+='</ul></section>';
+
+  /* notes */
+  const notes=Array.isArray(d.notes)?d.notes:[];
+  if(notes.length||d.fx_usd_aud){
+    h+='<section><h2>Notes</h2>';
+    if(notes.length)h+='<ul class="notes">'+notes.map(n=>'<li>'+esc(n)+'</li>').join("")+'</ul>';
+    if(isNum(d.fx_usd_aud))h+='<div class="fxline">USD→AUD rate: 1 USD = '+esc(Number(d.fx_usd_aud).toFixed(4))+' AUD'+(d.fx_date?" ("+fmtDate(d.fx_date)+")":"")+'</div>';
+    h+='</section>';
+  }
+
+  v.innerHTML=h;
+  v.classList.remove("slide-l","slide-r");void v.offsetWidth;
+  if(dir)v.classList.add(dir>0?"slide-r":"slide-l");
+  v.querySelectorAll(".hrow").forEach(b=>b.addEventListener("click",()=>go(+b.dataset.i,true)));
+  first=false;
+  navState();
+}
+
+function chart(){
+  const pts=rows.slice().reverse().filter(r=>isNum(r.net_worth));
+  const W=340,H=130,px=22,py=18;
+  if(!pts.length)return "";
+  const vals=pts.map(r=>Number(r.net_worth));
+  let lo=Math.min(...vals),hi=Math.max(...vals);if(hi===lo){lo-=1;hi+=1;}
+  const x=i=>pts.length===1?W/2:px+i*(W-2*px)/(pts.length-1);
+  const y=v=>H-py-(v-lo)/(hi-lo)*(H-2*py);
+  const sel=rows[idx]&&rows[idx].snapshot_date;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Net worth over time">';
+  s+='<line x1="'+px+'" y1="'+(H-py)+'" x2="'+(W-px)+'" y2="'+(H-py)+'" stroke="var(--line)" stroke-width="1"/>';
+  if(pts.length>1){
+    const d=pts.map((r,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(vals[i]).toFixed(1)).join(" ");
+    s+='<path d="'+d+' L'+x(pts.length-1).toFixed(1)+' '+(H-py)+' L'+x(0).toFixed(1)+' '+(H-py)+' Z" fill="rgba(210,184,120,.10)"/>';
+    s+='<path d="'+d+'" fill="none" stroke="var(--brass)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+  }
+  pts.forEach((r,i)=>{const on=r.snapshot_date===sel;s+='<circle cx="'+x(i).toFixed(1)+'" cy="'+(pts.length===1?H/2:y(vals[i])).toFixed(1)+'" r="'+(on?6:4)+'" fill="'+(on?"var(--brass)":"var(--card)")+'" stroke="var(--brass)" stroke-width="2"><title>'+fmtDate(r.snapshot_date)+": "+fmtMoney(r.net_worth)+'</title></circle>';});
+  if(pts.length===1)s+='<text x="'+W/2+'" y="'+(H/2-14)+'" text-anchor="middle" fill="var(--text)" font-family="Fraunces,Georgia,serif" font-size="15">'+fmtMoney(vals[0])+'</text>';
+  else{
+    s+='<text x="'+px+'" y="'+(H-2)+'" fill="var(--dim)" font-size="11" font-family="Manrope,sans-serif">'+fmtDate(pts[0].snapshot_date)+'</text>';
+    s+='<text x="'+(W-px)+'" y="'+(H-2)+'" text-anchor="end" fill="var(--dim)" font-size="11" font-family="Manrope,sans-serif">'+fmtDate(pts[pts.length-1].snapshot_date)+'</text>';
+  }
+  s+='</svg>';
+  return '<div class="chart">'+s+(pts.length===1?'<div class="cap">Trend builds from next quarter.</div>':'')+'</div>';
+}
+
+function navState(){
+  const n=$("nav");n.hidden=!rows.length;
+  $("older").disabled=idx>=rows.length-1;
+  $("newer").disabled=idx<=0;
+  const m=$("mid");
+  if(idx===0){m.className="navb mid";m.innerHTML='Latest<small>'+fmtDate(rows[0].snapshot_date)+'</small>';m.setAttribute("aria-label","Viewing latest snapshot");}
+  else{m.className="navb mid latest";m.innerHTML='Jump to latest<small>viewing '+fmtDate(rows[idx].snapshot_date)+'</small>';m.setAttribute("aria-label","Jump to latest snapshot");}
+}
+function go(i,scroll){
+  if(i<0||i>=rows.length||i===idx)return;
+  const dir=i>idx?1:-1;idx=i;render(dir);
+  if(scroll)window.scrollTo({top:0,behavior:"smooth"});
+}
+$("older").addEventListener("click",()=>go(idx+1,true));
+$("newer").addEventListener("click",()=>go(idx-1,true));
+$("mid").addEventListener("click",()=>{if(idx!==0)go(0,true);else window.scrollTo({top:0,behavior:"smooth"});});
+document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea"))return;if(e.key==="ArrowLeft")go(idx+1);else if(e.key==="ArrowRight")go(idx-1);});
+
+/* ---------- states ---------- */
+function setState(html,err){const s=$("state");s.hidden=false;s.className="state"+(err?" err":"");s.innerHTML=html;$("view").hidden=true;$("nav").hidden=true;}
+function urlAuthError(){
+  const p=new URLSearchParams((location.hash||"").replace(/^#/,"")||(location.search||"").replace(/^\?/,""));
+  const e=p.get("error_description")||p.get("error");
+  return e?decodeURIComponent(e.replace(/\+/g," ")):null;
+}
+function loginGate(){
+  const err=urlAuthError(),standalone=window.navigator.standalone===true;
+  setState('<p>Sign in with GitHub to see your numbers.</p><button class="btn primary" type="button" id="signin">Sign in with GitHub</button>'
+    +(err?'<p class="err" style="color:var(--down)">Login didn’t complete: '+esc(err)+'</p>':'')
+    +(standalone?'<p>Tip: if login loops from the home-screen icon, sign in once from Safari at this same address, then reopen the app.</p>':''));
+  $("signin").addEventListener("click",signIn);
+}
+async function signIn(){await sb.auth.signInWithOAuth({provider:"github",options:{redirectTo:location.origin+location.pathname}});}
+
+/* ---------- boot ---------- */
+async function load(){
+  const {data,error}=await sb.from("wealth_snapshots").select("snapshot_date,label,net_worth,data,updated_at").order("snapshot_date",{ascending:false});
+  if(error)throw error;
+  rows=data||[];
+}
+async function boot(){
+  if(booting)return;booting=true;
+  try{
+    if(!sb){setState("Couldn’t load the app. Check your connection and reload.",true);return;}
+    let s=null;try{const r=await sb.auth.getSession();s=r.data.session;}catch(e){}
+    if(!s){loginGate();return;}
+    const u=s.user&&s.user.user_metadata||{};
+    if((u.user_name||u.preferred_username||"").toLowerCase()!==OWNER){
+      setState('<p>This GitHub account is not authorised.</p><a class="btn" href="../">Go to the Bat Cave</a>',true);return;
+    }
+    setState('<div class="spin"></div>Opening your numbers…');
+    try{await load();}
+    catch(e){setState('Couldn’t load your snapshots.<br>'+esc(e.message||e)+'<br><button class="btn" type="button" id="retry">Try again</button>',true);$("retry").addEventListener("click",boot);return;}
+    if(!rows.length){setState("No snapshots yet. They appear here after the next quarterly run.");return;}
+    idx=0;first=true;$("state").hidden=true;$("view").hidden=false;render(0);
+  }finally{booting=false;}
+}
+if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_IN"||ev==="SIGNED_OUT")setTimeout(boot,0);});
+boot();
+</script>
+</body>
+</html>
