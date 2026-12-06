@@ -55,7 +55,7 @@ h1 span{color:var(--gold)}
 .wk .m .n,.wk .m .s{display:block}
 .wk .m .n{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.04em;text-transform:uppercase}
 .wk .m .s{font-size:13.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pills{display:flex;gap:6px;flex:none}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
 .pill{font-family:var(--display);font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
 .pill.red{border-color:transparent;background:rgba(200,85,61,.22);color:#F0A08C}
 .pill.green{border-color:transparent;background:rgba(111,165,139,.2);color:#9FD0B8}
@@ -199,8 +199,8 @@ function renderList(){
     if(i.ss.length)pills+='<span class="pill">'+i.ss.length+' doc'+(i.ss.length>1?"s":"")+'</span>';
     return '<li><button class="wk" onclick="openWeek(\''+w+'\')">'
       +'<span class="d"><i>'+MONTHS[d.getUTCMonth()]+'</i><b>'+d.getUTCDate()+'</b></span>'
-      +'<span class="m"><span class="n">Week of '+esc(fmt(w))+'</span><span class="s">'+esc(sub)+'</span></span>'
-      +'<span class="pills">'+pills+'</span><span class="chev">&#8250;</span></button></li>';
+      +'<span class="m"><span class="n">Week of '+esc(fmt(w))+'</span><span class="s">'+esc(sub)+'</span>'+(pills?'<span class="pills">'+pills+'</span>':'')+'</span>'
+      +'<span class="chev">&#8250;</span></button></li>';
   }).join("");
 }
 
