@@ -52,6 +52,7 @@ h1 span{color:var(--gold)}
 .wk .d b{display:block;font-family:var(--display);font-weight:800;font-size:22px;line-height:1.05}
 .wk .d i{display:block;font-style:normal;font-family:var(--display);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .wk .m{flex:1;min-width:0}
+.wk .m .n,.wk .m .s{display:block}
 .wk .m .n{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.04em;text-transform:uppercase}
 .wk .m .s{font-size:13.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pills{display:flex;gap:6px;flex:none}
@@ -220,7 +221,7 @@ async function renderWeek(w){
   $("tSum").textContent="Summaries"+(i.ss.length?" ("+i.ss.length+")":"");
   setTab(i.ds.length||!i.ss.length?"dig":"sum");
   // summaries
-  $("pSum").innerHTML=i.ss.length?i.ss.map(s=>'<details class="sum" data-id="'+s.id+'"><summary><span class="st"><span class="n">'+esc(s.title)+'</span><br><span class="s">'+esc((s.doc_type?s.doc_type+" · ":"")+fmt(s.doc_date))+'</span></span><span class="chev">&#8250;</span></summary><div class="mdcard"><div class="spinner"></div></div>'+(s.dropbox_path?'<div class="path">Dropbox › '+esc(s.dropbox_path)+'</div>':'')+'</details>').join("")
+  $("pSum").innerHTML=i.ss.length?i.ss.map(s=>'<details class="sum" data-id="'+s.id+'"><summary><span class="st"><span class="n">'+esc(s.title)+'</span><br><span class="s">'+esc((s.doc_type?s.doc_type+" · ":"")+fmt(s.doc_date))+'</span></span><span class="chev">&#8250;</span></summary><div class="mdcard"><div class="spinner"></div></div>'+(s.dropbox_path?'<div class="path">Source: '+esc(s.dropbox_path)+'</div>':'')+'</details>').join("")
     :'<div class="empty">No documents were summarised this week.</div>';
   $("pSum").querySelectorAll("details.sum").forEach(el=>el.addEventListener("toggle",async()=>{
     if(!el.open||el.dataset.loaded)return; el.dataset.loaded="1";
