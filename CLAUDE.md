@@ -20,7 +20,7 @@ Personal apps for one user (owner GitHub login `agouz`). Static single-file PWAs
 ## Apps
 
 ### Hub (`/index.html`)
-Login page and launcher. Tengwar "one app to rule them all" (SVG outlines), original bat emblem, big buttons. The buttons come from the `cave_links` table (`parent_id`, `label`, `subtitle`, `icon`, `url`, `sort_order`). A row with no `url` opens its children as a sub-screen. Current structure: Trips (child: Americas Trip), Sticker Albums, Others (children: Training, Watch List). Add an app by inserting a row, and add an icon to the `ICONS` map in the hub if it needs a new one. The hub is built from a template with the anon key and the Tengwar path injected, so edit the built file carefully.
+Login page and launcher. Tengwar "one app to rule them all" (SVG outlines), original bat emblem, big buttons. The buttons come from the `cave_links` table (`parent_id`, `label`, `subtitle`, `icon`, `url`, `sort_order`). A row with no `url` opens its children as a sub-screen. Current structure: Trips (child: Americas Trip), Sticker Albums, Others (children: Training, Watch List, Personal Wealth, SMSF). Add an app by inserting a row, and add an icon to the `ICONS` map in the hub if it needs a new one. The hub is built from a template with the anon key and the Tengwar path injected, so edit the built file carefully.
 
 ### Trips (`/trips/`)
 Americas trip dashboard: itinerary legs with a map, bookings, flight details, packing list, prep tasks, health, visas and other notes, and lessons. Tables: `trip_legs`, `trip_bookings`, `trip_flight_details`, `trip_packing_items`, `trip_prep_tasks`, `trip_info` (health, visas and other pages), `trip_lessons`. Country background images and offline map data are bundled in the folder.
@@ -33,6 +33,9 @@ Full body machine session guide: warm-up plus exercise groups with form cues, di
 
 ### Watch List (`/watchlist/`)
 To-do list of movies and TV shows to watch. Type in the search box for autocomplete suggestions, tap one for details, then add it to the list. Drag the handle to reorder, tap × twice to remove. Tick a title to move it to a collapsed Watched section (`watched_at`); each title has an optional "who suggested it" note (`note`); the detail sheet shows where to watch in Australia (stream, rent, buy). Table: `watchlist` (`tmdb_id`, `media_type`, `title`, `year`, `poster_path`, `overview`, `rating`, `position`, `watched_at`, `note`). Search and details come from TMDB through the owner-only Supabase Edge Function `tmdb`, which reads the TMDB key from Supabase Vault (secret `TMDB_API_KEY`, via the service-role-only `get_tmdb_key()` function), so the key never appears in the page. Uses SortableJS (cdnjs, pinned) for dragging. TMDB and JustWatch attribution must stay in the footer.
+
+### SMSF (`/smsf/`)
+Read-only viewer for the SMSF assistant's weekly digests and document summaries. Weeks list (latest week highlighted, history below) → week view with Digest and Summaries tabs and older/newer arrows. Tables: `smsf_digests` (`digest_date` unique, `week_start` = Monday, `format` `html` or `md`, `body`, headline and counts) and `smsf_summaries` (`doc_date`, `week_start`, `doc_type`, `title`, `body_md`, `dropbox_path`). HTML digests render in a sandboxed iframe (no scripts); markdown is rendered with marked + DOMPurify (cdnjs, pinned). Rows are written by the local SMSF agent (`~/workspace/smsf-agent`, `scripts/app_sync_sql.py` → Supabase MCP `execute_sql`), never from the page. Keep personal details out of this file; they live only in the tables.
 
 ## Working here
 - Test headless (Playwright) with a seeded session and stubbed `/auth/v1/user` and `/rest/v1/*`.

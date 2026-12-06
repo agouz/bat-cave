@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07080A">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Spectral:wght@400;500;600&display=swap">
+<title>SMSF Digest</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+/* Layout: weeks list (newest first, latest week highlighted) -> week view with that week's digest(s) and document summaries. */
+:root{--bg:#07080A;--stone:#12151A;--stone-2:#1A1E25;--line:#2A303A;--text:#EFE9DA;--dim:#8D95A3;--gold:#D9A441;--ember:#C8553D;--sage:#6FA58B;
+  --display:'Big Shoulders Display','Arial Narrow',sans-serif;--body:'Spectral',Georgia,serif}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);font-size:17px;min-height:100%}
+body{background:radial-gradient(120% 60% at 50% -10%,#1b2230 0,transparent 60%),repeating-linear-gradient(135deg,rgba(255,255,255,.012) 0 2px,transparent 2px 6px),var(--bg);
+  padding:env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+.wrap{max-width:640px;margin:0 auto}
+header{padding:18px 0 10px}
+.eyebrow{font-family:var(--display);font-weight:700;letter-spacing:.3em;font-size:13px;color:var(--dim);text-transform:uppercase}
+h1{font-family:var(--display);font-weight:800;font-size:56px;line-height:.95;margin:4px 0 0;text-transform:uppercase;letter-spacing:.01em}
+h1 span{color:var(--gold)}
+.lede{color:var(--dim);font-size:15px;margin:8px 0 0}
+.msg{margin:10px 0;color:var(--dim);font-size:15px}.msg.err{color:#E58A74}.msg a{color:var(--gold)}
+.sect{font-family:var(--display);letter-spacing:.2em;text-transform:uppercase;font-size:13px;color:var(--dim);margin:22px 2px 8px}
+
+/* latest card */
+.latest{display:block;width:100%;text-align:left;border:1px solid var(--gold);border-radius:20px;padding:18px 18px 16px;margin-top:14px;cursor:pointer;color:var(--text);font:inherit;
+  background:linear-gradient(160deg,rgba(217,164,65,.14),rgba(217,164,65,.02) 60%),var(--stone)}
+.latest:active{transform:scale(.985)}
+.latest .k{font-family:var(--display);letter-spacing:.22em;text-transform:uppercase;font-size:12px;color:var(--gold)}
+.latest .t{font-family:var(--display);font-weight:800;font-size:30px;text-transform:uppercase;line-height:1.05;margin:4px 0 8px}
+.latest .h{font-size:15.5px;line-height:1.45;color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stat{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+.stat .l{font-size:12px;color:var(--dim)}
+.stat .v{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.02em}
+.v.red{color:#E58A74}.v.green{color:var(--sage)}
+
+/* weeks list */
+.weeks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.wk{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:var(--stone);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.wk:active{transform:scale(.985)}
+.wk .d{flex:none;width:48px;border-radius:10px;background:var(--stone-2);text-align:center;padding:4px 0}
+.wk .d b{display:block;font-family:var(--display);font-weight:800;font-size:22px;line-height:1.05}
+.wk .d i{display:block;font-style:normal;font-family:var(--display);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.wk .m{flex:1;min-width:0}
+.wk .m .n{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.04em;text-transform:uppercase}
+.wk .m .s{font-size:13.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pills{display:flex;gap:6px;flex:none}
+.pill{font-family:var(--display);font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.pill.red{border-color:transparent;background:rgba(200,85,61,.22);color:#F0A08C}
+.pill.green{border-color:transparent;background:rgba(111,165,139,.2);color:#9FD0B8}
+.chev{color:var(--dim);font-size:20px;flex:none}
+
+/* week view */
+.wbar{display:flex;align-items:center;gap:10px;margin-top:6px}
+.navb{min-width:48px;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--stone);color:var(--text);font-size:20px;cursor:pointer}
+.navb:disabled{opacity:.3;cursor:default}
+.wtitle{flex:1;text-align:center;font-family:var(--display);font-weight:800;font-size:24px;text-transform:uppercase;letter-spacing:.04em}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0 12px;background:var(--stone);border:1px solid var(--line);border-radius:14px;padding:4px}
+.tab{min-height:44px;border:none;border-radius:10px;background:none;color:var(--dim);font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.tab.on{background:var(--stone-2);color:var(--gold)}
+.dsel{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.dsel button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--stone);color:var(--dim);font:500 14px var(--body);cursor:pointer}
+.dsel button.on{border-color:var(--gold);color:var(--text)}
+.frame{width:100%;border:0;border-radius:16px;background:#f4f6f8;display:block;min-height:300px}
+.mdcard{background:var(--stone);border:1px solid var(--line);border-radius:16px;padding:6px 18px 14px;font-size:15.5px;line-height:1.55}
+.mdcard h1,.mdcard h2,.mdcard h3{font-family:var(--display);text-transform:uppercase;letter-spacing:.03em;line-height:1.15}
+.mdcard h1{font-size:26px;margin:14px 0 6px}.mdcard h2{font-size:20px;margin:18px 0 6px;color:var(--gold)}.mdcard h3{font-size:17px}
+.mdcard table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-x:auto}
+.mdcard th,.mdcard td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.mdcard code{font-size:13px;background:var(--stone-2);padding:1px 5px;border-radius:5px}
+.mdcard a{color:var(--gold)}
+details.sum{background:var(--stone);border:1px solid var(--line);border-radius:16px;margin-bottom:8px}
+details.sum[open]{border-color:var(--gold)}
+details.sum summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:64px;padding:10px 14px}
+details.sum summary::-webkit-details-marker{display:none}
+.st{flex:1;min-width:0}
+.st .n{font-weight:600;font-size:16px;line-height:1.3}
+.st .s{font-size:13px;color:var(--dim)}
+details.sum .mdcard{border:none;border-top:1px solid var(--line);border-radius:0 0 16px 16px;background:transparent}
+.path{font-size:12.5px;color:var(--dim);padding:0 18px 14px;word-break:break-word}
+.empty{padding:28px 12px;text-align:center;color:var(--dim);background:var(--stone);border:1px dashed var(--line);border-radius:16px}
+.spinner{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;margin:30px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.back{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:26px;min-height:64px;border-radius:18px;background:var(--stone-2);border:1px solid var(--line);
+  font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--text);width:100%;cursor:pointer}
+.back:active{transform:scale(.97)}
+.foot{margin-top:18px;font-size:12px;color:var(--dim);text-align:center;line-height:1.5}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="eyebrow">The Bat Cave</div><h1>SMSF <span>Digest</span></h1><p class="lede">Weekly SMSF digests and document summaries.</p></header>
+  <div id="gate" class="msg" hidden></div>
+  <div id="app" hidden>
+    <section id="v-list">
+      <div id="latest"></div>
+      <div class="sect" id="histLabel" hidden>History</div>
+      <ul id="weeks" class="weeks"></ul>
+      <div id="listMsg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+    <section id="v-week" hidden>
+      <div class="wbar">
+        <button class="navb" id="prevW" aria-label="Older week">&#8249;</button>
+        <div class="wtitle" id="wTitle"></div>
+        <button class="navb" id="nextW" aria-label="Newer week">&#8250;</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab on" id="tDig" role="tab" aria-selected="true">Digest</button>
+        <button class="tab" id="tSum" role="tab" aria-selected="false">Summaries</button>
+      </div>
+      <div id="pDig"></div>
+      <div id="pSum" hidden></div>
+      <button class="back" id="toWeeks" type="button"><span>&#8592;</span> All weeks</button>
+    </section>
+  </div>
+  <a class="back" id="toHub" href="../"><span>&#8592;</span> Back</a>
+  <div class="foot">Copies of what your SMSF assistant saves locally and in Dropbox. Figures are approximate and not financial advice.</div>
+</div>
+
+<script>
+const SUPABASE_URL="https://kkdwsbbvgvklxqqumcdw.supabase.co";
+const ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrZHdzYmJ2Z3ZrbHhxcXVtY2R3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE5MTk0NzYsImV4cCI6MjA5NzQ5NTQ3Nn0.EQlC5F3LzU0uMsRlBcgBPxZg_vWiNXuRIo1J9urTo_Q";
+const sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SUPABASE_URL,ANON_KEY):null;
+const $=id=>document.getElementById(id);
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+let WEEKS=[], DIG=[], SUM=[], curWeek=null, curTab="dig", curDigest=null;
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function pd(iso){const [y,m,d]=iso.split("-").map(Number);return new Date(Date.UTC(y,m-1,d));}
+function fmt(iso){const d=pd(iso);return d.getUTCDate()+" "+MONTHS[d.getUTCMonth()]+" "+d.getUTCFullYear();}
+function money(v){return v==null?"—":"$"+Math.round(Number(v)).toLocaleString("en-AU");}
+function md(text){
+  const raw=(window.marked?window.marked.parse(String(text||""),{gfm:true,breaks:false}):"<pre>"+esc(text)+"</pre>");
+  return window.DOMPurify?window.DOMPurify.sanitize(raw):esc(text);
+}
+
+/* ---------- data ---------- */
+async function load(){
+  $("weeks").innerHTML='<div class="spinner"></div>';
+  const [d,s]=await Promise.all([
+    sb.from("smsf_digests").select("id,digest_date,week_start,week_label,headline,todo_count,urgent_count,net_assets,format").order("digest_date",{ascending:false}),
+    sb.from("smsf_summaries").select("id,doc_date,week_start,doc_type,title,dropbox_path").order("doc_date",{ascending:false})
+  ]);
+  if(d.error)throw d.error; if(s.error)throw s.error;
+  DIG=d.data||[]; SUM=s.data||[];
+  const keys=new Set(); DIG.forEach(x=>keys.add(x.week_start)); SUM.forEach(x=>keys.add(x.week_start));
+  WEEKS=[...keys].sort().reverse();
+}
+const bodyCache={};
+async function digestBody(id){
+  if(bodyCache["d"+id]!=null)return bodyCache["d"+id];
+  const {data,error}=await sb.from("smsf_digests").select("body,format").eq("id",id).single();
+  if(error)throw error; bodyCache["d"+id]=data; return data;
+}
+async function summaryBody(id){
+  if(bodyCache["s"+id]!=null)return bodyCache["s"+id];
+  const {data,error}=await sb.from("smsf_summaries").select("body_md").eq("id",id).single();
+  if(error)throw error; bodyCache["s"+id]=data.body_md; return data.body_md;
+}
+
+/* ---------- list view ---------- */
+function weekInfo(w){
+  const ds=DIG.filter(x=>x.week_start===w), ss=SUM.filter(x=>x.week_start===w);
+  return {ds,ss,latest:ds[0]||null};
+}
+function renderList(){
+  if(!WEEKS.length){$("latest").innerHTML="";$("weeks").innerHTML='<div class="empty">No digests yet. The first one arrives after the Monday run.</div>';$("histLabel").hidden=true;return;}
+  const w0=WEEKS[0], i0=weekInfo(w0), l=i0.latest;
+  const urg=l&&l.urgent_count||0, todo=l&&l.todo_count;
+  $("latest").innerHTML='<button class="latest" onclick="openWeek(\''+w0+'\')">'
+    +'<div class="k">Latest · week of '+esc(fmt(w0))+'</div>'
+    +'<div class="t">'+(l?(urg?urg+" need you":"All clear"):"New summaries")+'</div>'
+    +(l&&l.headline?'<div class="h">'+esc(l.headline)+'</div>':'')
+    +'<div class="stats">'
+      +'<div class="stat"><div class="l">To do</div><div class="v '+(urg?"red":"green")+'">'+(todo==null?"—":todo)+'</div></div>'
+      +'<div class="stat"><div class="l">Net assets</div><div class="v">'+money(l&&l.net_assets)+'</div></div>'
+      +'<div class="stat"><div class="l">Summaries</div><div class="v">'+i0.ss.length+'</div></div>'
+    +'</div></button>';
+  const rest=WEEKS.slice(1);
+  $("histLabel").hidden=!rest.length;
+  $("weeks").innerHTML=rest.map(w=>{
+    const i=weekInfo(w), d=pd(w), x=i.latest;
+    const sub=x&&x.headline?x.headline:(i.ss.length?i.ss.map(s=>s.title).join(" · "):"");
+    let pills="";
+    if(x)pills+=x.urgent_count?'<span class="pill red">'+x.urgent_count+' urgent</span>':'<span class="pill green">clear</span>';
+    if(i.ss.length)pills+='<span class="pill">'+i.ss.length+' doc'+(i.ss.length>1?"s":"")+'</span>';
+    return '<li><button class="wk" onclick="openWeek(\''+w+'\')">'
+      +'<span class="d"><i>'+MONTHS[d.getUTCMonth()]+'</i><b>'+d.getUTCDate()+'</b></span>'
+      +'<span class="m"><span class="n">Week of '+esc(fmt(w))+'</span><span class="s">'+esc(sub)+'</span></span>'
+      +'<span class="pills">'+pills+'</span><span class="chev">&#8250;</span></button></li>';
+  }).join("");
+}
+
+/* ---------- week view ---------- */
+function openWeek(w){location.hash="#/w/"+w;}
+function setTab(t){
+  curTab=t;
+  $("tDig").classList.toggle("on",t==="dig");$("tSum").classList.toggle("on",t==="sum");
+  $("tDig").setAttribute("aria-selected",t==="dig");$("tSum").setAttribute("aria-selected",t==="sum");
+  $("pDig").hidden=t!=="dig";$("pSum").hidden=t!=="sum";
+}
+async function renderWeek(w){
+  curWeek=w;
+  const i=weekInfo(w), idx=WEEKS.indexOf(w);
+  $("wTitle").textContent="Week of "+fmt(w);
+  $("prevW").disabled=idx<0||idx>=WEEKS.length-1;
+  $("nextW").disabled=idx<=0;
+  $("tSum").textContent="Summaries"+(i.ss.length?" ("+i.ss.length+")":"");
+  setTab(i.ds.length||!i.ss.length?"dig":"sum");
+  // summaries
+  $("pSum").innerHTML=i.ss.length?i.ss.map(s=>'<details class="sum" data-id="'+s.id+'"><summary><span class="st"><span class="n">'+esc(s.title)+'</span><br><span class="s">'+esc((s.doc_type?s.doc_type+" · ":"")+fmt(s.doc_date))+'</span></span><span class="chev">&#8250;</span></summary><div class="mdcard"><div class="spinner"></div></div>'+(s.dropbox_path?'<div class="path">Dropbox › '+esc(s.dropbox_path)+'</div>':'')+'</details>').join("")
+    :'<div class="empty">No documents were summarised this week.</div>';
+  $("pSum").querySelectorAll("details.sum").forEach(el=>el.addEventListener("toggle",async()=>{
+    if(!el.open||el.dataset.loaded)return; el.dataset.loaded="1";
+    const box=el.querySelector(".mdcard");
+    try{box.innerHTML=md(await summaryBody(+el.dataset.id));}catch(e){box.innerHTML='<p class="msg err">Couldn’t load: '+esc(e.message||e)+'</p>';}
+  }));
+  // digests
+  if(!i.ds.length){$("pDig").innerHTML='<div class="empty">No digest for this week.</div>';return;}
+  showDigest(i.ds[0].id,i.ds);
+}
+async function showDigest(id,list){
+  curDigest=id;
+  const sel=list.length>1?'<div class="dsel">'+list.map(d=>'<button class="'+(d.id===id?"on":"")+'" onclick="showDigest('+d.id+',weekInfo(curWeek).ds)">'+esc(fmt(d.digest_date))+'</button>').join("")+'</div>':"";
+  $("pDig").innerHTML=sel+'<div id="dbox"><div class="spinner"></div></div>';
+  try{
+    const b=await digestBody(id);
+    if(curDigest!==id)return;
+    const box=$("dbox");
+    if(b.format==="html"){
+      const f=document.createElement("iframe");
+      f.className="frame";f.title="Digest";
+      f.setAttribute("sandbox","allow-same-origin allow-popups");   // no scripts run inside the digest
+      f.srcdoc=b.body;
+      f.addEventListener("load",()=>{
+        const fit=()=>{try{const h=f.contentDocument.documentElement.scrollHeight;if(h)f.style.height=h+"px";}catch(e){}};
+        fit();setTimeout(fit,300);setTimeout(fit,1200);
+      });
+      box.innerHTML="";box.append(f);
+    }else{
+      box.innerHTML='<div class="mdcard">'+md(b.body)+'</div>';
+    }
+  }catch(e){$("dbox").innerHTML='<p class="msg err">Couldn’t load the digest: '+esc(e.message||e)+'</p>';}
+}
+$("tDig").addEventListener("click",()=>setTab("dig"));
+$("tSum").addEventListener("click",()=>setTab("sum"));
+$("prevW").addEventListener("click",()=>{const i=WEEKS.indexOf(curWeek);if(i<WEEKS.length-1)openWeek(WEEKS[i+1]);});
+$("nextW").addEventListener("click",()=>{const i=WEEKS.indexOf(curWeek);if(i>0)openWeek(WEEKS[i-1]);});
+$("toWeeks").addEventListener("click",()=>{location.hash="";});
+
+/* ---------- routing ---------- */
+function route(){
+  const m=/^#\/w\/(\d{4}-\d{2}-\d{2})$/.exec(location.hash||"");
+  const inWeek=!!(m&&WEEKS.includes(m[1]));
+  $("v-list").hidden=inWeek;$("v-week").hidden=!inWeek;
+  if(inWeek)renderWeek(m[1]);else renderList();
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",()=>{if(!$("app").hidden)route();});
+
+/* ---------- boot ---------- */
+async function boot(){
+  if(!sb){$("gate").hidden=false;$("gate").textContent="Couldn’t load the app. Check your connection and reload.";return;}
+  let s=null;try{const r=await sb.auth.getSession();s=r.data.session;}catch(e){}
+  if(!s){
+    const g=$("gate");g.hidden=false;g.textContent="";g.append("Sign in through the ");
+    const a=document.createElement("a");a.href="../";a.textContent="Bat Cave";g.append(a," to open your SMSF digests.");return;
+  }
+  $("app").hidden=false;
+  try{await load();}catch(e){$("weeks").innerHTML="";$("listMsg").classList.add("err");$("listMsg").textContent="Couldn’t load your digests: "+(e.message||e);return;}
+  route();
+}
+boot();
+</script>
+</body>
+</html>
