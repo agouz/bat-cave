@@ -78,7 +78,7 @@ h1 em{font-style:italic;font-weight:400;color:var(--brass)}
 .hero .g{font-size:16px}
 
 /* section headings */
-h2{font-family:var(--serif);font-weight:600;font-size:24px;margin:30px 2px 12px;display:flex;justify-content:space-between;align-items:baseline}
+h2{font-family:var(--serif);font-weight:600;font-size:24px;margin:30px 2px 12px;display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:space-between;align-items:baseline}
 h2 small{font-family:var(--sans);font-size:13px;color:var(--dim);font-weight:500;letter-spacing:.04em}
 
 /* groups */
@@ -147,6 +147,70 @@ details[open] .chev{transform:rotate(90deg)}
 .navb.mid.latest{background:linear-gradient(180deg,#E2CB8E,#C2A564);color:#1A1508;border:none}
 .navb.mid.latest small{color:#3E3317}
 
+/* header tools */
+.eye{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--dim);font:600 14px var(--sans);cursor:pointer;white-space:nowrap}
+.eye[aria-pressed="true"]{color:var(--brass);border-color:var(--brass)}
+body.priv .num{filter:blur(9px);user-select:none}
+body.priv .headline,body.priv .anote,body.priv .notes,body.priv .fxline{filter:blur(6px);user-select:none}
+.next{font-size:14px;color:var(--dim);margin-top:4px}
+
+/* section jump bar */
+.jump{position:sticky;top:0;z-index:20;margin:14px -16px 0;padding:10px 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+  background:linear-gradient(to bottom,rgba(10,19,18,.97) 70%,rgba(10,19,18,0))}
+.jump::-webkit-scrollbar{display:none}
+.jump a{flex:none;min-height:38px;display:inline-flex;align-items:center;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:14px;font-weight:600;text-decoration:none}
+.jump a:active{transform:scale(.96)}
+section[id]{scroll-margin-top:64px}
+
+/* attention */
+.attn{margin-top:14px;border:1px solid rgba(210,184,120,.45);background:rgba(210,184,120,.07);border-radius:18px;padding:12px 16px}
+.attn b{color:var(--brass);font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+.attn ul{margin:6px 0 0;padding-left:20px}.attn li{margin:4px 0;font-size:16px}
+
+/* what moved it */
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.big{font-size:30px;font-weight:600;line-height:1.1}
+.big.up{color:var(--up)}.big.down{color:var(--down)}
+.sub{font-size:14px;color:var(--dim);margin-top:2px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.tile{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.tile .tl{font-size:13px;color:var(--dim);font-weight:600;line-height:1.3}
+.tile .tv{font-size:22px;font-weight:600;margin-top:4px}
+.tile .tv.up{color:var(--up)}.tile .tv.down{color:var(--down)}
+.div{margin-top:16px;display:grid;gap:12px}
+.drow .dh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:700;font-size:16px}
+.drow .dh .num{font-weight:600}
+.drow .dh .up{color:var(--up)}.drow .dh .down{color:var(--down)}.drow .dh .flat{color:var(--flat)}
+.dbar{position:relative;height:10px;margin-top:6px;border-radius:99px;background:var(--bg2)}
+.dbar::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--faint)}
+.dbar i{position:absolute;top:0;bottom:0;border-radius:99px}
+.drow .ds{font-size:13px;color:var(--dim);margin-top:4px}
+.expl{font-size:14px;color:var(--dim);margin-top:14px;line-height:1.5}
+.cmp{display:flex;align-items:center;gap:8px;margin:-4px 2px 12px;font-size:14px;color:var(--dim)}
+.cmp select{min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:600 15px var(--sans);padding:0 10px}
+
+/* movers */
+.mv{display:grid;gap:8px}
+.mvh{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:700;margin:4px 2px 0}
+.mrow2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.mrow2 .mt{font-weight:700}.mrow2 .ma{font-size:13px;color:var(--dim)}
+.mrow2 .mval{text-align:right;font-weight:600;white-space:nowrap}
+.mrow2 .mval small{display:block;font-weight:500;font-size:13px;opacity:.85}
+.mrow2.up .mval{color:var(--up)}.mrow2.down .mval{color:var(--down)}
+.paid{font-size:13px;color:var(--faint);margin-top:2px}
+
+/* chart modes */
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);margin-bottom:10px}
+.seg button{flex:1;min-height:40px;border:none;border-radius:10px;background:transparent;color:var(--dim);font:600 14px var(--sans);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:13px;color:var(--dim);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.tstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.chart svg .pt{cursor:pointer}
+.hrow .hc{font-size:13px;font-weight:600;text-align:right}
+.hrow .hc.up{color:var(--up)}.hrow .hc.down{color:var(--down)}.hrow .hc.flat{color:var(--flat)}
+
 /* motion */
 .rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
@@ -162,6 +226,7 @@ details[open] .chev{transform:rotate(90deg)}
 <div class="wrap">
   <header class="top">
     <div><div class="eyebrow">The Bat Cave</div><h1>Personal <em>Wealth</em></h1></div>
+    <button class="eye" id="eye" type="button" aria-pressed="false" hidden>Hide $</button>
   </header>
 
   <div id="state" class="state" role="status" aria-live="polite"><div class="spin"></div>Opening your numbers…</div>
@@ -189,7 +254,8 @@ const GROUPS=["Shares","Gold","Crypto","Cash"];
 const GKEY={Shares:"shares",Gold:"gold",Crypto:"crypto",Cash:"cash"};
 const GCOL={Shares:"var(--c-shares)",Gold:"var(--c-gold)",Crypto:"var(--c-crypto)",Cash:"var(--c-cash)"};
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-let rows=[],idx=0,booting=false,first=true;
+let rows=[],idx=0,baseIdx=null,booting=false,first=true,priv=false;
+let chartMode=(()=>{try{return localStorage.getItem("w_chart")||"nw";}catch(e){return "nw";}})();
 
 /* ---------- helpers ---------- */
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -226,9 +292,12 @@ function growth(o){
 function snapData(r){return (r&&r.data&&typeof r.data==="object")?r.data:{};}
 function findAcct(d,name){return d&&Array.isArray(d.accounts)?d.accounts.find(a=>a&&a.name===name):null;}
 function findHold(a,t){return a&&Array.isArray(a.holdings)?a.holdings.find(h=>h&&h.ticker===t):null;}
+const N=v=>isNum(v)?Number(v):null;
+/* which older snapshot we compare with: chosen one, else the one just before */
+function bIdx(){return (baseIdx!==null&&baseIdx>idx&&baseIdx<rows.length)?baseIdx:(idx+1<rows.length?idx+1:null);}
 function ctx(i){
-  const cur=rows[i],d=snapData(cur);
-  const prevRow=rows[i+1]||null,firstRow=rows.length>1&&i<rows.length-1?rows[rows.length-1]:null;
+  const cur=rows[i],d=snapData(cur),bi=bIdx();
+  const prevRow=bi!==null?rows[bi]:null,firstRow=rows.length>1&&i<rows.length-1?rows[rows.length-1]:null;
   return {
     d,
     prev:prevRow?snapData(prevRow):null,prevDate:prevRow?prevRow.snapshot_date:(d.prev_date||null),
@@ -236,18 +305,130 @@ function ctx(i){
   };
 }
 function totalOf(dd,k){return dd&&dd.totals?dd.totals[k]:undefined;}
+const sMoney=x=>(x>0.5?"+":x<-0.5?"−":"")+fmtMoney(Math.abs(x));
+const dir=x=>x>0.5?"up":x<-0.5?"down":"flat";
+const pctTxt=(x,b)=>b?((x>0?"+":x<0?"−":"")+Math.abs(x/Math.abs(b)*100).toFixed(1)+"%"):"";
+function daysBetween(a,b){return Math.round((Date.parse(b)-Date.parse(a))/864e5);}
+function shortMon(d){const m=/^(\d{4})-(\d{2})/.exec(String(d||""));return m?MON[+m[2]-1]+" ’"+m[1].slice(2):"";}
+/* next scheduled run: 1 Jan / Apr / Jul / Oct */
+function nextRun(after){let t=new Date();const a=after?new Date(after+"T12:00:00"):null;if(a&&a>t)t=a;for(let k=0;k<15;k++){const d=new Date(t.getFullYear(),t.getMonth()+k,1);if(d>t&&[0,3,6,9].includes(d.getMonth()))return d.getDate()+" "+MON[d.getMonth()]+" "+d.getFullYear();}return "";}
+
+/* Split a change in net worth into market movement and money added.
+   Money added is worked out holding by holding from units: if you hold the same units as before, nothing was added
+   (so exchange-rate moves on what you paid don't count). If units changed, the change in what you paid counts.
+   Cash, and anything without a purchase price, counts in full as money added (or spent). */
+function holdAdded(h1,h0){
+  const v1=h1?N(h1.value)||0:0,v0=h0?N(h0.value)||0:0,c1=h1?N(h1.cost):null,c0=h0?N(h0.cost):null;
+  if((h1&&c1===null)||(h0&&c0===null))return v1-v0;
+  if(h1&&h0&&isNum(h1.qty)&&isNum(h0.qty)&&Math.abs(Number(h1.qty)-Number(h0.qty))<=1e-9*Math.max(1,Math.abs(Number(h0.qty))))return 0;
+  return (c1||0)-(c0||0);
+}
+function acctAdded(a1,a0){
+  const hs1=a1&&Array.isArray(a1.holdings)?a1.holdings:[],hs0=a0&&Array.isArray(a0.holdings)?a0.holdings:[];
+  if(hs1.length||hs0.length){
+    let s=0;const seen=new Set();
+    hs1.forEach(h=>{seen.add(h.ticker);s+=holdAdded(h,hs0.find(x=>x&&x.ticker===h.ticker)||null);});
+    hs0.forEach(h=>{if(h&&!seen.has(h.ticker))s+=holdAdded(null,h);});
+    return s;
+  }
+  const c1=a1?N(a1.cost):0,c0=a0?N(a0.cost):0;
+  if(c1===null||c0===null)return (a1?N(a1.value)||0:0)-(a0?N(a0.value)||0:0);
+  return (c1||0)-(c0||0);
+}
+function splitChange(d,b){
+  const T=d.totals||{},BT=(b&&b.totals)||{};
+  const A1=Array.isArray(d.accounts)?d.accounts:[],A0=(b&&Array.isArray(b.accounts))?b.accounts:[];
+  const out={groups:[],ok:true,added:0,market:0,change:0};
+  GROUPS.forEach(g=>{
+    const k=GKEY[g],v1=N(T[k]),v0=N(BT[k]);
+    if(v1===null&&v0===null)return;
+    const ch=(v1||0)-(v0||0);let added;
+    if(k==="cash")added=ch;
+    else{
+      added=0;const names=new Set();
+      A1.filter(a=>a&&a.group===g).forEach(a=>{names.add(a.name);added+=acctAdded(a,A0.find(x=>x&&x.name===a.name)||null);});
+      A0.filter(a=>a&&a.group===g&&!names.has(a.name)).forEach(a=>{added+=acctAdded(null,a);});
+    }
+    const market=ch-added;
+    out.groups.push({g,ch,added,market});out.change+=ch;out.added+=added;out.market+=market;
+  });
+  return out;
+}
+/* first snapshot: gain since purchase for each invested group */
+function sinceBought(d){
+  const T=d.totals||{},C=d.group_costs||{};const out={groups:[],paid:0,worth:0};
+  GROUPS.forEach(g=>{const k=GKEY[g],v=N(T[k]),c=N(C[k]);if(k==="cash"||v===null||c===null)return;
+    out.groups.push({g,ch:v-c,cost:c});out.paid+=c;out.worth+=v;});
+  return out;
+}
+function divRows(list,lab){
+  const mx=Math.max(1,...list.map(x=>Math.abs(x.ch)));
+  return '<div class="div">'+list.map(x=>{
+    const w=Math.abs(x.ch)/mx*50,cl=dir(x.ch);
+    const bar=w>0?'<i style="'+(x.ch>=0?"left:50%":"right:50%")+';width:'+w.toFixed(2)+'%;background:'+(x.ch>=0?"var(--up)":"var(--down)")+'"></i>':"";
+    return '<div class="drow"><div class="dh"><span><span class="dot" style="display:inline-block;margin-right:8px;background:'+GCOL[x.g]+'"></span>'+x.g+'</span><span class="num '+cl+'">'+sMoney(x.ch)+'</span></div>'
+      +'<div class="dbar" aria-hidden="true">'+bar+'</div>'+(lab?'<div class="ds">'+lab(x)+'</div>':"")+'</div>';
+  }).join("")+'</div>';
+}
+function movedSection(c,cls){
+  const d=c.d;let h='<section id="s-moved"'+cls+'><h2>What moved it</h2>';
+  if(c.prev){
+    const bi=bIdx();
+    h+='<div class="cmp"><label for="base">Compared with</label><select id="base">'+rows.map((r,i)=>i>idx?'<option value="'+i+'"'+(i===bi?" selected":"")+'>'+fmtDate(r.snapshot_date)+(i===idx+1?" (previous)":"")+'</option>':"").join("")+'</select></div>';
+    const s=splitChange(d,c.prev),T=d.totals||{},PT=c.prev.totals||{};
+    h+='<div class="card"><div class="sub">Net worth since '+fmtDate(c.prevDate)+' ('+daysBetween(c.prevDate,rows[idx].snapshot_date)+' days)</div>'
+      +'<div class="big num '+dir(s.change)+'">'+sMoney(s.change)+'</div><div class="sub">'+pctTxt(s.change,N(PT.net_worth))+'</div>';
+    if(s.ok){
+      h+='<div class="tiles"><div class="tile"><div class="tl">Markets &amp; prices</div><div class="tv num '+dir(s.market)+'">'+sMoney(s.market)+'</div></div>'
+        +'<div class="tile"><div class="tl">Money you added</div><div class="tv num '+dir(s.added)+'">'+sMoney(s.added)+'</div></div></div>';
+    }
+    h+=divRows(s.groups,x=>x.g==="Cash"?"Cash in the bank went "+(x.ch>=0?"up":"down"):(x.added===null?"":"Prices "+'<span class="num">'+sMoney(x.market)+'</span> · you added <span class="num">'+sMoney(x.added)+'</span>'));
+    h+='<div class="expl">“Money you added” is what you paid for new shares, gold and crypto (units bought or sold) plus the change in cash. Selling counts as taking money out. “Markets &amp; prices” is everything else, including exchange rates.</div></div>';
+  }else{
+    const s=sinceBought(d),g=s.worth-s.paid;
+    h+='<div class="card"><div class="sub">Shares, gold and crypto, since you bought</div><div class="big num '+dir(g)+'">'+sMoney(g)+'</div><div class="sub">'+pctTxt(g,s.paid)+'</div>'
+      +'<div class="tiles"><div class="tile"><div class="tl">You paid</div><div class="tv num">'+fmtMoney(s.paid)+'</div></div><div class="tile"><div class="tl">Worth now</div><div class="tv num">'+fmtMoney(s.worth)+'</div></div></div>'
+      +divRows(s.groups,x=>'Paid <span class="num">'+fmtMoney(x.cost)+'</span> · '+pctTxt(x.ch,x.cost))
+      +'<div class="expl">Cash isn’t included because it has no purchase price. From the next snapshot this shows what changed between snapshots, split into market movement and money you added.</div></div>';
+  }
+  return h+'</section>';
+}
+/* biggest price moves by holding (ignores buying/selling: change in gain, not value) */
+function moversSection(c,cls){
+  const list=[];
+  (c.d.accounts||[]).forEach(a=>{if(!a||a.group==="Cash")return;(a.holdings||[]).forEach(x=>{
+    if(!x||!isNum(x.value)||!isNum(x.cost)||/^cash/i.test(x.ticker||""))return;
+    const v=Number(x.value),k=Number(x.cost);let delta=v-k,base=k,isNew=false;
+    if(c.prev){const pa=findAcct(c.prev,a.name),ph=pa&&findHold(pa,x.ticker);
+      if(ph&&isNum(ph.value)&&isNum(ph.cost)){delta=(v-k)-(Number(ph.value)-Number(ph.cost));base=Number(ph.value);}else isNew=true;}
+    if(Math.abs(delta)>=1)list.push({t:x.ticker,a:a.name.replace(/^.*· /,""),delta,base,isNew});
+  });});
+  const head='<section id="s-movers"'+cls+'><h2>Biggest movers <small>'+(c.prev?"price moves since "+fmtDate(c.prevDate):"since you bought")+'</small></h2>';
+  if(!list.length)return head+'<div class="card sub">No price changes in your shares or crypto'+(c.prev?" since "+fmtDate(c.prevDate):"")+'.</div></section>';
+  const up=list.filter(x=>x.delta>0).sort((p,q)=>q.delta-p.delta).slice(0,3),dn=list.filter(x=>x.delta<0).sort((p,q)=>p.delta-q.delta).slice(0,3);
+  const row=x=>'<div class="mrow2 '+dir(x.delta)+'"><div><div class="mt">'+esc(x.t)+'</div><div class="ma">'+esc(x.a)+(x.isNew?" · new":"")+'</div></div><div class="mval"><span class="num">'+sMoney(x.delta)+'</span><small>'+pctTxt(x.delta,x.base)+'</small></div></div>';
+  let h=head+'<div class="mv">';
+  if(up.length)h+='<div class="mvh">Up</div>'+up.map(row).join("");
+  if(dn.length)h+='<div class="mvh">Down</div>'+dn.map(row).join("");
+  return h+'</div></section>';
+}
 
 /* ---------- render ---------- */
-function render(dir){
+function render(dirn){
   const v=$("view"),c=ctx(idx),d=c.d,row=rows[idx];
   const T=d.totals||{};
   const nw=isNum(T.net_worth)?T.net_worth:row.net_worth;
   const prevT=c.prev?c.prev.totals:d.prev_totals,firstT=c.first?c.first.totals:d.first_totals;
+  const rc=k=>first?' class="rise" style="animation-delay:'+k+'s"':'';
   let h="";
+
+  /* section shortcuts */
+  h+='<nav class="jump" aria-label="Sections"><a href="#s-moved">What moved it</a><a href="#s-movers">Movers</a><a href="#s-assets">Assets</a><a href="#s-accts">Accounts</a><a href="#s-trend">Over time</a><a href="#s-notes">Notes</a></nav>';
 
   /* hero */
   h+='<section class="hero'+(first?" rise":"")+'">';
   h+='<div class="when"><span class="qlabel">'+esc(row.label||d.quarter_label||"Snapshot")+'</span><span class="qdate">'+fmtDate(row.snapshot_date)+'</span>'+(idx===0?'<span class="latest-pill">Latest</span>':'<span class="old-pill">Past snapshot</span>')+'</div>';
+  if(idx===0){const nr=nextRun(row.snapshot_date);if(nr)h+='<div class="next">Next snapshot '+nr+'</div>';}
   h+='<div class="nwl">Net worth</div><div class="nw num">'+fmtMoney(nw)+'</div>';
   h+=growth({value:nw,cost:null,first:firstT&&firstT.net_worth,firstDate:c.firstDate,prev:prevT&&prevT.net_worth,prevDate:c.prevDate});
   if(d.headline)h+='<div class="headline">'+esc(d.headline)+'</div>';
@@ -258,29 +439,37 @@ function render(dir){
   }
   h+='</section>';
 
+  /* needs your input */
+  const qs=(Array.isArray(d.questions)?d.questions:[]).slice();
+  if(idx===0){const age=daysBetween(row.snapshot_date,new Date().toISOString().slice(0,10));if(age>100)qs.push("This snapshot is "+age+" days old. Ask Claude for a fresh one.");}
+  if(qs.length)h+='<div class="attn" role="note"><b>Needs your input</b><ul>'+qs.map(q=>'<li>'+esc(q)+'</li>').join("")+'</ul></div>';
+
+  h+=movedSection(c,rc(.1));
+  h+=moversSection(c,rc(.16));
+
   /* groups */
   const tot=GROUPS.reduce((s,g)=>s+(isNum(T[GKEY[g]])?Math.max(0,Number(T[GKEY[g]])):0),0)||1;
-  h+='<section'+(first?' class="rise" style="animation-delay:.12s"':'')+'><h2>By asset <small>share of total</small></h2>';
+  h+='<section id="s-assets"'+rc(.2)+'><h2>By asset <small>share of total</small></h2>';
   h+='<div class="stack" aria-hidden="true">'+GROUPS.map(g=>{const x=Number(T[GKEY[g]])||0;return x>0?'<span style="width:'+(x/tot*100).toFixed(2)+'%;background:'+GCOL[g]+'"></span>':"";}).join("")+'</div>';
   h+='<div class="groups">'+GROUPS.map(g=>{
     const k=GKEY[g],x=T[k];
     if(!isNum(x))return '<div class="grp"><div class="row"><div class="name"><span class="dot" style="background:'+GCOL[g]+'"></span>'+g+'</div><div class="share">not set up</div></div></div>';
     const pc=Math.max(0,Number(x))/tot*100,gc=d.group_costs||{};
     return '<div class="grp"><div class="row"><div class="name"><span class="dot" style="background:'+GCOL[g]+'"></span>'+g+'</div><div class="val num">'+fmtMoney(x)+'</div></div>'
-      +'<div class="bar"><i style="width:'+pc.toFixed(2)+'%;background:'+GCOL[g]+'"></i></div><div class="share">'+pc.toFixed(1)+'% of net worth</div>'
+      +'<div class="bar"><i style="width:'+pc.toFixed(2)+'%;background:'+GCOL[g]+'"></i></div><div class="share">'+pc.toFixed(1)+'% of net worth'+(isNum(gc[k])?' · paid <span class="num">'+fmtMoney(gc[k])+'</span>':'')+'</div>'
       +growth({value:x,cost:gc[k],first:totalOf({totals:firstT},k),firstDate:c.firstDate,prev:totalOf({totals:prevT},k),prevDate:c.prevDate})+'</div>';
   }).join("")+'</div></section>';
 
   /* accounts */
   const accts=Array.isArray(d.accounts)?d.accounts:[];
-  h+='<section'+(first?' class="rise" style="animation-delay:.22s"':'')+'><h2>Accounts <small>tap to open</small></h2><div class="accts">';
+  h+='<section id="s-accts"'+rc(.26)+'><h2>Accounts <small>tap to open</small></h2><div class="accts">';
   if(!accts.length)h+='<div class="state">No accounts in this snapshot.</div>';
   GROUPS.concat(["Other"]).forEach(g=>{
     accts.filter(a=>a&&(g==="Other"?!GROUPS.includes(a.group):a.group===g)).forEach(a=>{
       const pa=c.prev?findAcct(c.prev,a.name):null,fa=c.first?findAcct(c.first,a.name):null;
       const hs=Array.isArray(a.holdings)?a.holdings:[];
       h+='<details class="acct"><summary><div class="ah"><div><div class="an"><span class="dot" style="background:'+(GCOL[a.group]||"var(--dim)")+'"></span>'+esc(a.name)+'</div><div class="ag">'+esc(a.group||"")+(hs.length?" · "+hs.length+(hs.length===1?" holding":" holdings"):"")+' <span class="chev" aria-hidden="true">&#9656;</span></div></div>'
-        +'<div><div class="av num">'+fmtMoney(a.value)+'</div></div></div>'
+        +'<div><div class="av num">'+fmtMoney(a.value)+'</div>'+(isNum(a.cost)&&Number(a.cost)>0?'<div class="paid" style="text-align:right">paid <span class="num">'+fmtMoney(a.cost)+'</span></div>':'')+'</div></div>'
         +growth({value:a.value,cost:a.cost,first:fa?fa.value:a.first_value,firstDate:c.firstDate,prev:pa?pa.value:a.prev_value,prevDate:c.prevDate})
         +'</summary>';
       if(a.note)h+='<div class="anote">'+esc(a.note)+'</div>';
@@ -289,7 +478,7 @@ function render(dir){
           const ph=pa?findHold(pa,x.ticker):null,fh=fa?findHold(fa,x.ticker):null;
           const q=fmtQty(x.qty),u=unitFor(a.group,x.ticker);
           return '<li><div class="hh"><div><div class="tk">'+esc(x.ticker)+(x.ccy==="USD"?'<span class="fx" title="Priced in USD, shown in AUD">USD→AUD</span>':"")+'</div>'
-            +(q?'<div class="qty num">'+esc(q)+(u?" "+esc(u):"")+'</div>':"")+'</div><div class="hv num">'+fmtMoney(x.value)+'</div></div>'
+            +(q?'<div class="qty"><span class="num">'+esc(q)+'</span>'+(u?" "+esc(u):"")+'</div>':"")+(isNum(x.cost)?'<div class="paid">paid <span class="num">'+fmtMoney(x.cost)+'</span></div>':"")+'</div><div class="hv num">'+fmtMoney(x.value)+'</div></div>'
             +growth({value:x.value,cost:x.cost,first:fh?fh.value:x.first_value,firstDate:c.firstDate,prev:ph?ph.value:x.prev_value,prevDate:c.prevDate})+'</li>';
         }).join("")+'</ul>';
       }else if(!a.note)h+='<div class="none">No holdings.</div>';
@@ -299,51 +488,100 @@ function render(dir){
   h+='</div></section>';
 
   /* trend + history */
-  h+='<section'+(first?' class="rise" style="animation-delay:.32s"':'')+'><h2>Over time <small>'+rows.length+(rows.length===1?" snapshot":" snapshots")+'</small></h2>'+chart()+'<ul class="hist">';
-  rows.forEach((r,i)=>{h+='<li><button type="button" class="hrow'+(i===idx?" on":"")+'" data-i="'+i+'"'+(i===idx?' aria-current="true"':'')+'><div><div class="hd">'+fmtDate(r.snapshot_date)+'</div><div class="hlb">'+esc(r.label||"")+'</div></div><div class="hn num">'+fmtMoney(r.net_worth)+'</div></button></li>';});
+  h+='<section id="s-trend"'+rc(.32)+'><h2>Over time <small>'+rows.length+(rows.length===1?" snapshot":" snapshots")+'</small></h2>'+chart()+trendStats()+'<ul class="hist">';
+  rows.forEach((r,i)=>{
+    const o=rows[i+1],ch=o&&isNum(r.net_worth)&&isNum(o.net_worth)?Number(r.net_worth)-Number(o.net_worth):null;
+    h+='<li><button type="button" class="hrow'+(i===idx?" on":"")+'" data-i="'+i+'"'+(i===idx?' aria-current="true"':'')+'><div><div class="hd">'+fmtDate(r.snapshot_date)+'</div><div class="hlb">'+esc(r.label||"")+'</div></div><div><div class="hn num">'+fmtMoney(r.net_worth)+'</div>'
+      +(ch!==null?'<div class="hc '+dir(ch)+'"><span class="num">'+sMoney(ch)+'</span> vs '+shortMon(o.snapshot_date)+'</div>':'')+'</div></button></li>';
+  });
   h+='</ul></section>';
 
   /* notes */
   const notes=Array.isArray(d.notes)?d.notes:[];
-  if(notes.length||d.fx_usd_aud){
-    h+='<section><h2>Notes</h2>';
-    if(notes.length)h+='<ul class="notes">'+notes.map(n=>'<li>'+esc(n)+'</li>').join("")+'</ul>';
-    if(isNum(d.fx_usd_aud))h+='<div class="fxline">USD→AUD rate: 1 USD = '+esc(Number(d.fx_usd_aud).toFixed(4))+' AUD'+(d.fx_date?" ("+fmtDate(d.fx_date)+")":"")+'</div>';
-    h+='</section>';
-  }
+  h+='<section id="s-notes"><h2>Notes</h2>';
+  if(notes.length)h+='<ul class="notes">'+notes.map(n=>'<li>'+esc(n)+'</li>').join("")+'</ul>';
+  if(isNum(d.fx_usd_aud))h+='<div class="fxline">USD→AUD rate: 1 USD = '+esc(Number(d.fx_usd_aud).toFixed(4))+' AUD'+(d.fx_date?" ("+fmtDate(d.fx_date)+")":"")+'</div>';
+  if(!notes.length&&!isNum(d.fx_usd_aud))h+='<div class="fxline">No notes for this snapshot.</div>';
+  h+='</section>';
 
   v.innerHTML=h;
   v.classList.remove("slide-l","slide-r");void v.offsetWidth;
-  if(dir)v.classList.add(dir>0?"slide-r":"slide-l");
+  if(dirn)v.classList.add(dirn>0?"slide-r":"slide-l");
   v.querySelectorAll(".hrow").forEach(b=>b.addEventListener("click",()=>go(+b.dataset.i,true)));
+  v.querySelectorAll(".chart .pt").forEach(p=>p.addEventListener("click",()=>go(+p.dataset.i,true)));
+  v.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{chartMode=b.dataset.m;try{localStorage.setItem("w_chart",chartMode);}catch(e){}const y=window.scrollY;render(0);window.scrollTo(0,y);}));
+  v.querySelectorAll(".jump a").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();const t=document.querySelector(a.getAttribute("href"));if(t)t.scrollIntoView({behavior:"smooth",block:"start"});}));
+  const bs=$("base");if(bs)bs.addEventListener("change",()=>{baseIdx=+bs.value;const y=window.scrollY;render(0);window.scrollTo(0,y);});
   first=false;
   navState();
 }
 
+/* chart: net worth / by asset (stacked) / invested: paid vs worth */
+const INV=["shares","gold","crypto"];
+function niceStep(r){const p=Math.pow(10,Math.floor(Math.log10(r||1))),f=r/p;return (f<=1.5?1:f<=3?2:f<=7?5:10)*p;}
+const kfmt=v=>{const a=Math.abs(v);return "$"+(a>=1e6?(v/1e6).toFixed(a>=1e7?0:1)+"m":a>=1e3?Math.round(v/1e3)+"k":Math.round(v));};
 function chart(){
-  const pts=rows.slice().reverse().filter(r=>isNum(r.net_worth));
-  const W=340,H=130,px=22,py=18;
+  const pts=rows.map((r,i)=>({r,i,d:snapData(r)})).reverse().filter(p=>isNum(p.r.net_worth));
   if(!pts.length)return "";
-  const vals=pts.map(r=>Number(r.net_worth));
-  let lo=Math.min(...vals),hi=Math.max(...vals);if(hi===lo){lo-=1;hi+=1;}
-  const x=i=>pts.length===1?W/2:px+i*(W-2*px)/(pts.length-1);
-  const y=v=>H-py-(v-lo)/(hi-lo)*(H-2*py);
+  const W=340,H=170,pl=44,pr=14,pt=14,pb=26;
+  const mode=pts.length<2?"nw":chartMode;
+  let series=[],stacked=false,legend="";
+  if(mode==="mix"){
+    stacked=true;
+    series=GROUPS.map(g=>({name:g,col:GCOL[g],v:pts.map(p=>Math.max(0,N((p.d.totals||{})[GKEY[g]])||0))}));
+    legend=GROUPS.map(g=>'<span><i style="background:'+GCOL[g]+'"></i>'+g+'</span>').join("");
+  }else if(mode==="paid"){
+    series=[{name:"Worth",col:"var(--brass)",v:pts.map(p=>INV.reduce((s,k)=>s+(N((p.d.totals||{})[k])||0),0))},
+            {name:"Paid",col:"var(--dim)",dash:true,v:pts.map(p=>{const gc=p.d.group_costs||{};return INV.every(k=>N(gc[k])!==null||N((p.d.totals||{})[k])===null)?INV.reduce((s,k)=>s+(N(gc[k])||0),0):null;})}];
+    legend='<span><i style="background:var(--brass)"></i>Worth now</span><span><i style="background:var(--dim)"></i>What you paid</span>';
+  }else series=[{name:"Net worth",col:"var(--brass)",v:pts.map(p=>Number(p.r.net_worth))}];
+  /* stacked tops */
+  let tops=series.map(s=>s.v.slice());
+  if(stacked){for(let j=1;j<tops.length;j++)tops[j]=tops[j].map((v,i)=>v+tops[j-1][i]);}
+  const all=tops.flat().filter(v=>v!==null);
+  let lo=stacked?0:Math.min(...all),hi=Math.max(...all);
+  if(hi===lo){lo=lo*0.9;hi=hi*1.1||1;}
+  const pad=(hi-lo)*0.12;if(!stacked)lo=Math.max(0,lo-pad);hi+=pad;
+  const st=niceStep((hi-lo)/3);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+  const x=i=>pts.length===1?(pl+W-pr)/2:pl+i*(W-pl-pr)/(pts.length-1);
+  const y=v=>H-pb-(v-lo)/(hi-lo)*(H-pt-pb);
   const sel=rows[idx]&&rows[idx].snapshot_date;
-  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Net worth over time">';
-  s+='<line x1="'+px+'" y1="'+(H-py)+'" x2="'+(W-px)+'" y2="'+(H-py)+'" stroke="var(--line)" stroke-width="1"/>';
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+(mode==="mix"?"Net worth by asset":mode==="paid"?"Invested: worth vs paid":"Net worth")+' over time">';
+  for(let g=lo;g<=hi+1e-6;g+=st){s+='<line x1="'+pl+'" y1="'+y(g).toFixed(1)+'" x2="'+(W-pr)+'" y2="'+y(g).toFixed(1)+'" stroke="var(--line)" stroke-width="1"'+(g>lo?' stroke-dasharray="2 4"':'')+'/><text class="num" x="'+(pl-6)+'" y="'+(y(g)+4).toFixed(1)+'" text-anchor="end" fill="var(--dim)" font-size="11" font-family="Manrope,sans-serif">'+kfmt(g)+'</text>';}
   if(pts.length>1){
-    const d=pts.map((r,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(vals[i]).toFixed(1)).join(" ");
-    s+='<path d="'+d+' L'+x(pts.length-1).toFixed(1)+' '+(H-py)+' L'+x(0).toFixed(1)+' '+(H-py)+' Z" fill="rgba(210,184,120,.10)"/>';
-    s+='<path d="'+d+'" fill="none" stroke="var(--brass)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    if(stacked){
+      for(let j=tops.length-1;j>=0;j--){
+        const top=tops[j],bot=j?tops[j-1]:top.map(()=>lo);
+        const dpath=top.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join(" ")+" "+bot.map((v,i)=>"L"+x(bot.length-1-i).toFixed(1)+" "+y(bot[bot.length-1-i]).toFixed(1)).join(" ")+" Z";
+        s+='<path d="'+dpath+'" fill="'+series[j].col+'" fill-opacity=".75" stroke="var(--bg)" stroke-width="1"/>';
+      }
+    }else{
+      series.forEach((se,j)=>{
+        const segs=[];let cur="";se.v.forEach((v,i)=>{if(v===null){if(cur)segs.push(cur);cur="";return;}cur+=(cur?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)+" ";});if(cur)segs.push(cur);
+        if(j===0&&mode==="nw"&&segs.length===1)s+='<path d="'+segs[0]+'L'+x(pts.length-1).toFixed(1)+' '+(H-pb)+' L'+x(0).toFixed(1)+' '+(H-pb)+' Z" fill="rgba(210,184,120,.10)"/>';
+        segs.forEach(sg=>{s+='<path d="'+sg+'" fill="none" stroke="'+se.col+'" stroke-width="2.5"'+(se.dash?' stroke-dasharray="6 5"':'')+' stroke-linejoin="round" stroke-linecap="round"/>';});
+      });
+    }
   }
-  pts.forEach((r,i)=>{const on=r.snapshot_date===sel;s+='<circle cx="'+x(i).toFixed(1)+'" cy="'+(pts.length===1?H/2:y(vals[i])).toFixed(1)+'" r="'+(on?6:4)+'" fill="'+(on?"var(--brass)":"var(--card)")+'" stroke="var(--brass)" stroke-width="2"><title>'+fmtDate(r.snapshot_date)+": "+fmtMoney(r.net_worth)+'</title></circle>';});
-  if(pts.length===1)s+='<text x="'+W/2+'" y="'+(H/2-14)+'" text-anchor="middle" fill="var(--text)" font-family="Fraunces,Georgia,serif" font-size="15">'+fmtMoney(vals[0])+'</text>';
-  else{
-    s+='<text x="'+px+'" y="'+(H-2)+'" fill="var(--dim)" font-size="11" font-family="Manrope,sans-serif">'+fmtDate(pts[0].snapshot_date)+'</text>';
-    s+='<text x="'+(W-px)+'" y="'+(H-2)+'" text-anchor="end" fill="var(--dim)" font-size="11" font-family="Manrope,sans-serif">'+fmtDate(pts[pts.length-1].snapshot_date)+'</text>';
-  }
+  /* points (tap to open that snapshot) */
+  const ptop=tops[tops.length-1],main=stacked?ptop:series[0].v;
+  pts.forEach((p,i)=>{const on=p.r.snapshot_date===sel,vy=pts.length===1?(H-pb+pt)/2:y(main[i]);
+    s+='<g class="pt" data-i="'+p.i+'"><circle cx="'+x(i).toFixed(1)+'" cy="'+vy.toFixed(1)+'" r="16" fill="transparent"/><circle cx="'+x(i).toFixed(1)+'" cy="'+vy.toFixed(1)+'" r="'+(on?6:4)+'" fill="'+(on?"var(--brass)":"var(--card)")+'" stroke="var(--brass)" stroke-width="2"/><title>'+fmtDate(p.r.snapshot_date)+": "+fmtMoney(main[i])+'</title></g>';});
+  /* x labels */
+  const every=pts.length<=6?1:Math.ceil(pts.length/5);
+  pts.forEach((p,i)=>{if(pts.length>1&&i%every&&i!==pts.length-1)return;s+='<text x="'+x(i).toFixed(1)+'" y="'+(H-6)+'" text-anchor="'+(pts.length>1&&i===0?"start":pts.length>1&&i===pts.length-1?"end":"middle")+'" fill="var(--dim)" font-size="11" font-family="Manrope,sans-serif">'+shortMon(p.r.snapshot_date)+'</text>';});
   s+='</svg>';
-  return '<div class="chart">'+s+(pts.length===1?'<div class="cap">Trend builds from next quarter.</div>':'')+'</div>';
+  const seg=pts.length>1?'<div class="seg" role="group" aria-label="Chart view">'+[["nw","Net worth"],["mix","By asset"],["paid","Paid vs worth"]].map(m=>'<button type="button" data-m="'+m[0]+'" aria-pressed="'+(mode===m[0])+'">'+m[1]+'</button>').join("")+'</div>':"";
+  return '<div class="chart">'+seg+s+(legend&&pts.length>1?'<div class="legend">'+legend+'</div>':'')+(pts.length===1?'<div class="cap">Trend builds from the next snapshot. Tap a dot to open that snapshot.</div>':'<div class="cap">Tap a dot to open that snapshot.</div>')+'</div>';
+}
+function trendStats(){
+  if(rows.length<2)return "";
+  const a=rows[rows.length-1],b=rows[0];if(!isNum(a.net_worth)||!isNum(b.net_worth))return "";
+  const ch=Number(b.net_worth)-Number(a.net_worth),days=daysBetween(a.snapshot_date,b.snapshot_date);
+  let rate="";
+  if(days>=365&&Number(a.net_worth)>0){const r=Math.pow(Number(b.net_worth)/Number(a.net_worth),365/days)-1;rate='<div class="tile"><div class="tl">Average per year</div><div class="tv '+dir(r*1e4)+'">'+(r>=0?"+":"−")+Math.abs(r*100).toFixed(1)+'%</div></div>';}
+  else{const pq=ch/(rows.length-1);rate='<div class="tile"><div class="tl">Average per snapshot</div><div class="tv num '+dir(pq)+'">'+sMoney(pq)+'</div></div>';}
+  return '<div class="tstats"><div class="tile"><div class="tl">Since '+fmtDate(a.snapshot_date)+'</div><div class="tv num '+dir(ch)+'">'+sMoney(ch)+'</div></div>'+rate+'</div>';
 }
 
 function navState(){
@@ -356,16 +594,19 @@ function navState(){
 }
 function go(i,scroll){
   if(i<0||i>=rows.length||i===idx)return;
-  const dir=i>idx?1:-1;idx=i;render(dir);
+  const dn=i>idx?1:-1;idx=i;baseIdx=null;render(dn);
   if(scroll)window.scrollTo({top:0,behavior:"smooth"});
 }
 $("older").addEventListener("click",()=>go(idx+1,true));
 $("newer").addEventListener("click",()=>go(idx-1,true));
 $("mid").addEventListener("click",()=>{if(idx!==0)go(0,true);else window.scrollTo({top:0,behavior:"smooth"});});
-document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea"))return;if(e.key==="ArrowLeft")go(idx+1);else if(e.key==="ArrowRight")go(idx-1);});
+document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea,select"))return;if(e.key==="ArrowLeft")go(idx+1);else if(e.key==="ArrowRight")go(idx-1);});
+/* hide amounts (for looking at it in public); percentages stay visible */
+function setPriv(on){priv=on;document.body.classList.toggle("priv",on);const e=$("eye");e.setAttribute("aria-pressed",String(on));e.textContent=on?"Show $":"Hide $";try{localStorage.setItem("w_priv",on?"1":"0");}catch(x){}}
+$("eye").addEventListener("click",()=>setPriv(!priv));
 
 /* ---------- states ---------- */
-function setState(html,err){const s=$("state");s.hidden=false;s.className="state"+(err?" err":"");s.innerHTML=html;$("view").hidden=true;$("nav").hidden=true;}
+function setState(html,err){$("eye").hidden=true;const s=$("state");s.hidden=false;s.className="state"+(err?" err":"");s.innerHTML=html;$("view").hidden=true;$("nav").hidden=true;}
 function urlAuthError(){
   const p=new URLSearchParams((location.hash||"").replace(/^#/,"")||(location.search||"").replace(/^\?/,""));
   const e=p.get("error_description")||p.get("error");
@@ -400,7 +641,7 @@ async function boot(){
     try{await load();}
     catch(e){setState('Couldn’t load your snapshots.<br>'+esc(e.message||e)+'<br><button class="btn" type="button" id="retry">Try again</button>',true);$("retry").addEventListener("click",boot);return;}
     if(!rows.length){setState("No snapshots yet. They appear here after the next quarterly run.");return;}
-    idx=0;first=true;$("state").hidden=true;$("view").hidden=false;render(0);
+    idx=0;baseIdx=null;first=true;$("eye").hidden=false;try{setPriv(localStorage.getItem("w_priv")==="1");}catch(e){}$("state").hidden=true;$("view").hidden=false;render(0);
   }finally{booting=false;}
 }
 if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_IN"||ev==="SIGNED_OUT")setTimeout(boot,0);});
