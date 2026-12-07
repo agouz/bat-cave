@@ -9,12 +9,12 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Spectral:wght@400;500;600&display=swap">
-<title>SMSF Digest</title>
+<title>SMSF</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <style>
-/* Layout: weeks list (newest first, latest week highlighted) -> week view with that week's digest(s) and document summaries. */
+/* Layout: Overview (this week, to-dos, on-track check, KPIs) · Trends (net assets vs plan, loan) · Weeks (digest history) · Docs (all summaries, searchable). */
 :root{--bg:#07080A;--stone:#12151A;--stone-2:#1A1E25;--line:#2A303A;--text:#EFE9DA;--dim:#8D95A3;--gold:#D9A441;--ember:#C8553D;--sage:#6FA58B;
   --display:'Big Shoulders Display','Arial Narrow',sans-serif;--body:'Spectral',Georgia,serif}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);font-size:17px;min-height:100%}
@@ -25,7 +25,7 @@ body{background:radial-gradient(120% 60% at 50% -10%,#1b2230 0,transparent 60%),
 .wrap{max-width:640px;margin:0 auto}
 header{padding:18px 0 10px}
 .eyebrow{font-family:var(--display);font-weight:700;letter-spacing:.3em;font-size:13px;color:var(--dim);text-transform:uppercase}
-h1{font-family:var(--display);font-weight:800;font-size:56px;line-height:.95;margin:4px 0 0;text-transform:uppercase;letter-spacing:.01em}
+h1{font-family:var(--display);font-weight:800;font-size:46px;line-height:.95;margin:4px 0 0;text-transform:uppercase;letter-spacing:.01em}
 h1 span{color:var(--gold)}
 .lede{color:var(--dim);font-size:15px;margin:8px 0 0}
 .msg{margin:10px 0;color:var(--dim);font-size:15px}.msg.err{color:#E58A74}.msg a{color:var(--gold)}
@@ -96,16 +96,105 @@ details.sum .mdcard{border:none;border-top:1px solid var(--line);border-radius:0
   font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--text);width:100%;cursor:pointer}
 .back:active{transform:scale(.97)}
 .foot{margin-top:18px;font-size:12px;color:var(--dim);text-align:center;line-height:1.5}
+
+/* top nav */
+.nav{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0 4px;padding:4px;background:rgba(18,21,26,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px}
+.nav a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;color:var(--dim);text-decoration:none;font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase}
+.nav a.on{background:var(--stone-2);color:var(--gold)}
+.card{background:var(--stone);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:10px}
+.card h3{margin:0 0 4px;font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:.06em;text-transform:uppercase}
+.card .sub{font-size:13.5px;color:var(--dim);line-height:1.45}
+.more{display:inline-block;margin-top:10px;color:var(--gold);font-size:14.5px;text-decoration:none;cursor:pointer;background:none;border:0;padding:0;font-family:var(--body)}
+/* hero */
+.hero{border-color:var(--gold);background:linear-gradient(160deg,rgba(217,164,65,.12),rgba(217,164,65,.02) 60%),var(--stone)}
+.big{font-family:var(--display);font-weight:800;font-size:46px;line-height:1;letter-spacing:.01em;margin:6px 0 4px}
+.verdict{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px;padding:4px 10px;border-radius:999px}
+.verdict.good{background:rgba(111,165,139,.2);color:#9FD0B8}.verdict.bad{background:rgba(200,85,61,.22);color:#F0A08C}.verdict.even{background:rgba(217,164,65,.18);color:var(--gold)}
+.cmp{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-top:12px;font-size:14.5px}
+.cmp span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+.cmp .dim{color:var(--dim)}
+/* KPI tiles */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.kpi{background:var(--stone);border:1px solid var(--line);border-radius:16px;padding:12px}
+.kpi .l{font-size:12.5px;color:var(--dim);line-height:1.3;min-height:32px}
+.kpi .v{font-family:var(--display);font-weight:800;font-size:28px;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12.5px;color:var(--dim);margin-top:3px;line-height:1.35}
+.up-bad{color:#F0A08C}.down-good{color:#9FD0B8}
+/* lists */
+.todo{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.todo li{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--stone-2)}
+.due{flex:none;min-width:58px;text-align:center;border-radius:10px;padding:5px 4px;background:rgba(0,0,0,.3);font-family:var(--display);font-weight:800;font-size:18px;line-height:1}
+.due small{display:block;font-size:10.5px;letter-spacing:.12em;color:var(--dim);font-weight:700;text-transform:uppercase;margin-top:2px}
+.due.hot{background:rgba(200,85,61,.25)}.due.hot small{color:#F0A08C}
+.todo .tt{font-weight:600;font-size:15.5px;line-height:1.3}
+.todo .dd{font-size:13.5px;color:var(--dim);line-height:1.4;margin-top:2px}
+.lvl{display:inline-block;font-family:var(--display);font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:1px 6px;border-radius:6px;margin-left:6px;vertical-align:2px;background:rgba(141,149,163,.18);color:var(--dim)}
+.lvl.high{background:rgba(200,85,61,.25);color:#F0A08C}
+.cal{list-style:none;margin:8px 0 0;padding:0}
+.cal li{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.cal li:last-child{border-bottom:0}
+.cal .when{flex:none;width:74px;font-family:var(--display);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:14px}
+.cal .when small{display:block;color:var(--dim);font-size:11.5px;letter-spacing:.04em;text-transform:none;font-family:var(--body);font-weight:400}
+.cal .w{flex:1;min-width:0;line-height:1.35}.cal .w small{color:var(--dim)}
+.cal .amt{flex:none;font-variant-numeric:tabular-nums}
+/* allocation */
+.alloc{display:flex;height:16px;gap:2px;margin:12px 0 8px}
+.alloc i{display:block;height:100%}
+.alloc i:first-child{border-radius:6px 0 0 6px}.alloc i:last-child{border-radius:0 6px 6px 0}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13.5px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend b{font-weight:500;margin-left:auto;font-variant-numeric:tabular-nums}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.netline{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:10px;padding-top:9px;font-size:14.5px}
+.qs{margin:8px 0 0;padding-left:18px;font-size:14.5px;line-height:1.45}.qs li{margin:4px 0}
+/* charts */
+.rng{display:flex;gap:6px;margin:10px 0 2px}
+.rng button{min-height:36px;min-width:52px;border-radius:10px;border:1px solid var(--line);background:var(--stone-2);color:var(--dim);font-family:var(--display);font-weight:700;letter-spacing:.1em;font-size:14px;cursor:pointer}
+.rng button.on{border-color:var(--gold);color:var(--text)}
+.chart{position:relative;margin-top:8px;touch-action:pan-y}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font-family:-apple-system,Roboto,Arial,sans-serif;font-size:11px;fill:var(--dim)}
+.tip{position:absolute;pointer-events:none;background:#0B0D10;border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:12.5px;line-height:1.45;min-width:130px;white-space:nowrap;z-index:3;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.tip .h{color:var(--dim);font-size:11.5px;margin-bottom:2px}
+.tip .r{display:flex;align-items:center;gap:7px}.tip .r b{font-weight:600;margin-right:4px;font-variant-numeric:tabular-nums}
+.tip .k{width:12px;height:0;border-top:2px solid}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--dim);margin-top:8px}
+.keys span{display:flex;align-items:center;gap:6px}
+.keys .k{width:16px;height:0;border-top:2px solid}
+details.tbl{margin-top:8px;font-size:13px}
+details.tbl summary{cursor:pointer;color:var(--dim);min-height:32px;display:flex;align-items:center}
+details.tbl table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+details.tbl th,details.tbl td{text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
+details.tbl th:first-child,details.tbl td:first-child{text-align:left}
+.facts{display:grid;gap:8px;margin-top:8px}
+.fact{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--stone-2);font-size:14.5px;line-height:1.4}
+.fact .fv{flex:none;min-width:84px;font-family:var(--display);font-weight:800;font-size:22px;color:var(--sage);font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:var(--dim);line-height:1.45;margin-top:8px}
+/* docs */
+.search{width:100%;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--stone);color:var(--text);font:16px var(--body);padding:0 14px;margin-top:10px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 6px;scrollbar-width:none}
+.chips button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--stone);color:var(--dim);font:500 14px var(--body);cursor:pointer}
+.chips button.on{border-color:var(--gold);color:var(--text)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.spinner{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><div class="eyebrow">The Bat Cave</div><h1>SMSF <span>Digest</span></h1><p class="lede">Weekly SMSF digests and document summaries.</p></header>
+  <header><div class="eyebrow">The Bat Cave</div><h1>SMSF <span>Digest</span></h1><p class="lede">Where the fund is, where it’s heading, and what needs you.</p></header>
   <div id="gate" class="msg" hidden></div>
   <div id="app" hidden>
-    <section id="v-list">
+    <nav class="nav" aria-label="Sections">
+      <a href="#/" id="n-home">Overview</a><a href="#/trends" id="n-trends">Trends</a><a href="#/weeks" id="n-weeks">Weeks</a><a href="#/docs" id="n-docs">Docs</a>
+    </nav>
+    <section id="v-home"></section>
+    <section id="v-trends" hidden></section>
+    <section id="v-docs" hidden>
+      <input id="q" class="search" type="search" placeholder="Search summaries (e.g. levy, AGM, loan)" aria-label="Search summaries">
+      <div class="chips" id="chips"></div>
+      <div id="docList"></div>
+    </section>
+    <section id="v-list" hidden>
       <div id="latest"></div>
       <div class="sect" id="histLabel" hidden>History</div>
       <ul id="weeks" class="weeks"></ul>
@@ -221,13 +310,8 @@ async function renderWeek(w){
   $("tSum").textContent="Summaries"+(i.ss.length?" ("+i.ss.length+")":"");
   setTab(i.ds.length||!i.ss.length?"dig":"sum");
   // summaries
-  $("pSum").innerHTML=i.ss.length?i.ss.map(s=>'<details class="sum" data-id="'+s.id+'"><summary><span class="st"><span class="n">'+esc(s.title)+'</span><br><span class="s">'+esc((s.doc_type?s.doc_type+" · ":"")+fmt(s.doc_date))+'</span></span><span class="chev">&#8250;</span></summary><div class="mdcard"><div class="spinner"></div></div>'+(s.dropbox_path?'<div class="path">Source: '+esc(s.dropbox_path)+'</div>':'')+'</details>').join("")
-    :'<div class="empty">No documents were summarised this week.</div>';
-  $("pSum").querySelectorAll("details.sum").forEach(el=>el.addEventListener("toggle",async()=>{
-    if(!el.open||el.dataset.loaded)return; el.dataset.loaded="1";
-    const box=el.querySelector(".mdcard");
-    try{box.innerHTML=md(await summaryBody(+el.dataset.id));}catch(e){box.innerHTML='<p class="msg err">Couldn’t load: '+esc(e.message||e)+'</p>';}
-  }));
+  $("pSum").innerHTML=sumHTML(i.ss,"No documents were summarised this week.");
+  bindSum($("pSum"));
   // digests
   if(!i.ds.length){$("pDig").innerHTML='<div class="empty">No digest for this week.</div>';return;}
   showDigest(i.ds[0].id,i.ds);
@@ -259,19 +343,260 @@ $("tDig").addEventListener("click",()=>setTab("dig"));
 $("tSum").addEventListener("click",()=>setTab("sum"));
 $("prevW").addEventListener("click",()=>{const i=WEEKS.indexOf(curWeek);if(i<WEEKS.length-1)openWeek(WEEKS[i+1]);});
 $("nextW").addEventListener("click",()=>{const i=WEEKS.indexOf(curWeek);if(i>0)openWeek(WEEKS[i-1]);});
-$("toWeeks").addEventListener("click",()=>{location.hash="";});
+$("toWeeks").addEventListener("click",()=>{location.hash="#/weeks";});
+
+/* ---------- overview + trends data ---------- */
+let SER={}, LATEST=null, PREV=null;
+const DAY=864e5;
+async function loadExtra(){
+  const rows=[];
+  for(let from=0;;from+=1000){
+    const r=await sb.from("smsf_series").select("series,as_of,value").order("as_of").order("series").range(from,from+999);
+    if(r.error)throw r.error; rows.push(...(r.data||[])); if(!r.data||r.data.length<1000)break;
+  }
+  SER={}; rows.forEach(x=>{(SER[x.series]=SER[x.series]||[]).push([pd(x.as_of).getTime(),Number(x.value)]);});
+  const l=await sb.from("smsf_digests").select("digest_date,week_start,headline,data").not("data","is",null).order("digest_date",{ascending:false}).limit(2);
+  if(l.error)throw l.error;
+  LATEST=(l.data||[])[0]||null; PREV=(l.data||[])[1]||null;
+}
+function interp(p,t){
+  if(!p||!p.length||t<p[0][0]||t>p[p.length-1][0])return null;
+  for(let i=1;i<p.length;i++)if(t<=p[i][0]){const[a,va]=p[i-1],[b,vb]=p[i];return b===a?vb:va+(vb-va)*(t-a)/(b-a);}
+  return p[p.length-1][1];
+}
+function stepAt(p,t){let v=null;for(const x of p||[]){if(x[0]<=t)v=x[1];else break;}return v;}
+function todayT(){const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());}
+function daysTo(iso){return Math.round((pd(iso).getTime()-todayT())/DAY);}
+function short(t){const d=new Date(t);return d.getUTCDate()+" "+MONTHS[d.getUTCMonth()];}
+function mon(t){const d=new Date(t);return MONTHS[d.getUTCMonth()]+" "+String(d.getUTCFullYear()).slice(2);}
+function kmoney(v){const a=Math.abs(v),s=v<0?"−":"";return a>=1e6?s+"$"+(a/1e6).toFixed(2).replace(/0$/,"")+"m":a>=1e4?s+"$"+Math.round(a/1e3)+"k":s+"$"+Math.round(a).toLocaleString("en-AU");}
+function signed(v){return (v>=0?"+":"−")+money(Math.abs(v));}
+function pct(v,dp){return v==null?"—":Number(v).toFixed(dp==null?2:dp)+"%";}
+
+/* ---------- overview ---------- */
+function renderHome(){
+  const el=$("v-home");
+  if(!LATEST||!LATEST.data){el.innerHTML='<div class="empty" style="margin-top:12px">Your overview appears after the next weekly digest. Older digests are under <a href="#/weeks" style="color:var(--gold)">Weeks</a>.</div>';return;}
+  const D=LATEST.data, M=D.metrics||{}, now=pd(D.date).getTime();
+  const acts=D.actions||[], todo=acts.filter(a=>a.level!=="info");
+  let h='<button class="latest" onclick="openWeek(\''+LATEST.week_start+'\')"><div class="k">This week · '+esc(fmt(D.date))+'</div>'
+    +'<div class="t">'+(todo.length?todo.length+" to do":"All clear")+'</div>'
+    +(D.headline?'<div class="h">'+esc(D.headline)+'</div>':'')+'<div class="more">Read the full digest ›</div></button>';
+  // needs you
+  h+='<div class="sect">Needs you</div>';
+  if(acts.length){
+    h+='<ul class="todo">'+acts.slice().sort((a,b)=>(a.due||"9")>(b.due||"9")?1:-1).map(a=>{
+      let box='<div class="due">—<small>any time</small></div>';
+      if(a.due){const n=daysTo(a.due);box='<div class="due'+(n<=7?" hot":"")+'">'+(n<0?Math.abs(n):n===0?"!":n)+'<small>'+(n<0?"days late":n===0?"today":n===1?"day":"days")+'</small></div>';}
+      const lv=a.level==="high"?'<span class="lvl high">Urgent</span>':a.level==="info"?'<span class="lvl">FYI</span>':"";
+      return '<li>'+box+'<div><div class="tt">'+esc(a.title)+lv+'</div>'+(a.detail?'<div class="dd">'+esc(a.detail)+(a.due?" Due "+esc(fmt(a.due))+".":"")+'</div>':'')+'</div></li>';
+    }).join("")+'</ul>';
+  }else h+='<div class="empty">Nothing needs you this week.</div>';
+  // on track
+  if(M.net_assets!=null){
+    const P=SER.plan_ontrack||[];
+    let on=interp(P,now); if(on==null&&P.length&&now<P[0][0])on=P[0][1];
+    const nev=interp(SER.plan_never||[],now), gap=on==null?null:M.net_assets-on;
+    const vd=gap==null?"":Math.abs(gap)<1000?'<span class="verdict even">● On track</span>':gap>0?'<span class="verdict good">▲ Ahead by '+kmoney(gap)+'</span>':'<span class="verdict bad">▼ Behind by '+kmoney(-gap)+'</span>';
+    const pm=PREV&&PREV.data&&PREV.data.metrics;
+    h+='<div class="sect">Am I on track?</div><div class="card hero">'
+      +'<div class="sub">Net assets · market value</div><div class="big">'+money(M.net_assets)+'</div>'+vd
+      +(pm&&pm.net_assets!=null?'<div class="sub" style="margin-top:8px">'+signed(M.net_assets-pm.net_assets)+' since '+esc(fmt(PREV.data.date))+'</div>':'')
+      +'<div class="cmp">'
+      +(on!=null?'<span>On-track path today</span><span>'+money(on)+'</span>':'')
+      +(M.switch_value!=null?'<span>Roll into an industry fund today</span><span>'+money(M.switch_value)+'</span>':'')
+      +(nev!=null?'<span class="dim">Industry fund if you’d never left</span><span class="dim">'+money(nev)+'</span>':'')
+      +'</div><div class="note">The on-track path is the balance the fund needs each year to finish ahead of an industry fund at 60. Property is counted at $'+Math.round((M.property||0)/1000)+'k until a new valuation.</div>'
+      +'<a class="more" href="#/trends">See the 15-year trajectory ›</a></div>';
+    // KPIs
+    const g0=(SER.plan_growth||[])[0], r12=stepAt(SER.loan_rate,now-365*DAY), dG=g0?M.breakeven_g-g0[1]:null, dR=r12!=null?M.loan_rate-r12:null;
+    const kp=(l,v,d)=>'<div class="kpi"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="d">'+d+'</div></div>';
+    h+='<div class="kpis">'
+      +kp("Property growth needed to beat industry",pct(M.breakeven_g)+'<small style="font-size:14px"> p.a.</small>',
+          (dG==null||Math.abs(dG)<0.005?"Same as when the plan was set. Lower is better.":'<span class="'+(dG>0?"up-bad":"down-good")+'">'+(dG>0?"▲ ":"▼ ")+Math.abs(dG).toFixed(2)+'%</span> since the plan was set. Lower is better.'))
+      +kp("Loan rate",pct(M.loan_rate),dR==null?"Variable, P&amp;I":'<span class="'+(dR>0?"up-bad":"down-good")+'">'+(dR>0?"▲ ":"▼ ")+Math.abs(dR).toFixed(2)+'%</span> in 12 months')
+      +kp("Loan to value",pct(M.lvr,1),"Owe "+kmoney(M.loan_net)+" (after offset) on a "+kmoney(M.property)+" property")
+      +kp("Property after rent",'<span class="'+(M.carry_m<0?"up-bad":"down-good")+'">'+signed(M.carry_m)+'</span><small style="font-size:14px">/mo</small>',
+          "Rent "+money(M.rent_m)+" less loan "+money(M.repay_m)+" and costs "+money(M.prop_costs_m)+". Contributions cover the gap.")
+      +kp("Fund cash flow",'<span class="'+(M.surplus_m<0?"up-bad":"down-good")+'">'+signed(M.surplus_m)+'</span><small style="font-size:14px">/mo</small>',"After contributions ("+money(M.contrib_m)+"), all property costs and admin")
+      +kp("Interest a year",kmoney(M.interest_yr),"At today’s rate on net debt. Each 0.25% cut saves "+money(M.rate_cut_25bp_yr)+".")
+      +'</div>';
+  }
+  // coming up
+  if((D.upcoming||[]).length){
+    h+='<div class="sect">Coming up</div><div class="card" style="padding:6px 16px"><ul class="cal">'+D.upcoming.filter(u=>!u.date||daysTo(u.date)>=-3).map(u=>{
+      const n=u.date?daysTo(u.date):null;
+      return '<li><span class="when">'+(u.date?esc(short(pd(u.date).getTime())):"—")+'<small>'+(n==null?"":n<0?"passed":n===0?"today":"in "+n+" d")+'</small></span><span class="w">'+esc(u.what)+(u.who?'<br><small>'+esc(u.who)+'</small>':'')+'</span><span class="amt">'+(u.amount!=null?money(u.amount):"")+'</span></li>';
+    }).join("")+'</ul></div>';
+  }
+  // what the fund holds
+  if(M.net_assets!=null){
+    const parts=[["Property",M.property,"#D9A441"],["Shares",M.shares,"#6FA58B"],["Gold",M.gold,"#B48EAD"],["Cash",M.cash,"#6E9FD1"]].filter(p=>p[1]>0);
+    const tot=parts.reduce((a,p)=>a+p[1],0);
+    h+='<div class="sect">What the fund holds</div><div class="card"><div class="alloc" role="img" aria-label="Asset mix">'+parts.map(p=>'<i style="width:'+(p[1]/tot*100)+'%;background:'+p[2]+'" title="'+p[0]+'"></i>').join("")+'</div>'
+      +'<div class="legend">'+parts.map(p=>'<span><span class="sw" style="background:'+p[2]+'"></span>'+p[0]+' '+Math.round(p[1]/tot*100)+'%<b>'+kmoney(p[1])+'</b></span>').join("")+'</div>'
+      +'<div class="netline"><span>Assets</span><span>'+money(tot)+'</span></div>'
+      +'<div class="netline" style="border:0;margin:0;padding-top:4px"><span>Less loan (after offset)</span><span>−'+money(M.loan_net)+'</span></div>'
+      +'<div class="netline"><b>Net assets</b><b>'+money(M.net_assets)+'</b></div></div>';
+  }
+  if((D.questions||[]).length)h+='<div class="sect">Your assistant is waiting on</div><div class="card"><ol class="qs">'+D.questions.map(q=>'<li>'+esc(q)+'</li>').join("")+'</ol></div>';
+  el.innerHTML=h;
+}
+
+/* ---------- charts (inline SVG, one y-axis each) ---------- */
+function nice(x){const p=Math.pow(10,Math.floor(Math.log10(x))),f=x/p;return (f<1.5?1:f<3?2:f<7?5:10)*p;}
+function niceTicks(a,b,n){const st=nice((b-a)/n||1),out=[];for(let v=Math.floor(a/st)*st;v<=b+st*.001;v+=st)out.push(+v.toFixed(6));return out;}
+function xTicks(x0,x1){
+  const out=[],a=new Date(x0),yrs=(x1-x0)/(365*DAY);
+  if(yrs>3){const k=Math.ceil(yrs/6);for(let y=a.getUTCFullYear()+1;Date.UTC(y,0,1)<=x1;y+=k)out.push([Date.UTC(y,0,1),String(y)]);}
+  else{const months=(x1-x0)/(30.4*DAY),k=Math.max(1,Math.ceil(months/6));for(let y=a.getUTCFullYear(),m=a.getUTCMonth()+1;;m+=k){const t=Date.UTC(y,m,1);if(t>x1)break;if(t>=x0)out.push([t,mon(t)]);}}
+  return out;
+}
+function lineChart(el,o){
+  const W=Math.max(260,el.clientWidth||320),H=o.h||200,L=o.left||50,R=12,T=12,B=22;
+  const S=o.series.filter(s=>s.pts&&s.pts.length);
+  const val=(s,t)=>s.step?stepAt(s.pts,t):interp(s.pts,t);
+  const ys=[];S.forEach(s=>{s.pts.forEach(p=>{if(p[0]>=o.x0&&p[0]<=o.x1)ys.push(p[1]);});[o.x0,o.x1].forEach(t=>{const v=val(s,t);if(v!=null)ys.push(v);});});
+  if(!ys.length){el.innerHTML='<div class="empty">No data in this range yet.</div>';return;}
+  let y0=Math.min(...ys),y1=Math.max(...ys);const pad=(y1-y0)*.1||Math.abs(y1)*.04||1;y0-=pad;y1+=pad;
+  const tk=niceTicks(y0,y1,4);y0=Math.min(y0,tk[0]);y1=Math.max(y1,tk[tk.length-1]);
+  const X=t=>L+(t-o.x0)/(o.x1-o.x0)*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+  let g='';
+  tk.forEach(v=>{if(v<y0||v>y1)return;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#232831"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+o.yfmt(v)+'</text>';});
+  xTicks(o.x0,o.x1).forEach(([t,l])=>{g+='<text x="'+X(t)+'" y="'+(H-5)+'" text-anchor="middle">'+l+'</text>';});
+  const tn=todayT();if(tn>o.x0&&tn<o.x1)g+='<line x1="'+X(tn)+'" x2="'+X(tn)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#3A414D" stroke-dasharray="2 3"/><text x="'+(X(tn)+4)+'" y="'+(T+9)+'">Today</text>';
+  S.forEach(s=>{
+    let pts=s.pts.filter(p=>p[0]>=o.x0&&p[0]<=o.x1).map(p=>[p[0],p[1]]);
+    if(!s.step){[o.x0,o.x1].forEach((t,i)=>{const v=interp(s.pts,t);if(v!=null&&!pts.some(p=>p[0]===t))i?pts.push([t,v]):pts.unshift([t,v]);});}
+    else{const v0=stepAt(s.pts,o.x0);if(v0!=null)pts.unshift([o.x0,v0]);const ve=stepAt(s.pts,o.x1);if(ve!=null&&s.extend)pts.push([Math.min(o.x1,tn),ve]);}
+    if(!pts.length)return;
+    let d='';pts.forEach((p,i)=>{if(i&&s.step)d+='H'+X(p[0])+'V'+Y(p[1]);else d+=(i?'L':'M')+X(p[0])+' '+Y(p[1]);});
+    if(pts.length>1)g+='<path d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="'+(s.width||2)+'" stroke-linejoin="round" stroke-linecap="round"'+(s.dash?' stroke-dasharray="'+s.dash+'"':'')+'/>';
+    if(s.dots)s.pts.filter(p=>p[0]>=o.x0&&p[0]<=o.x1).forEach(p=>{g+='<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="4" fill="'+s.color+'" stroke="#12151A" stroke-width="2"/>';});
+  });
+  g+='<line class="xh" y1="'+T+'" y2="'+(H-B)+'" stroke="#8D95A3" stroke-width="1" visibility="hidden"/>';
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img" aria-label="'+esc(o.label||"Chart")+'">'+g+'<rect x="'+L+'" y="0" width="'+(W-L-R)+'" height="'+H+'" fill="transparent"/></svg><div class="tip" hidden></div>';
+  const svg=el.querySelector("svg"),tip=el.querySelector(".tip"),xh=el.querySelector(".xh");
+  const xs=[...new Set(S.flatMap(s=>s.pts.map(p=>p[0])).filter(t=>t>=o.x0&&t<=o.x1))].sort((a,b)=>a-b);
+  const move=e=>{
+    const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width;if(px<L){tip.hidden=true;xh.setAttribute("visibility","hidden");return;}
+    let t=o.x0+(px-L)/(W-L-R)*(o.x1-o.x0);if(xs.length){t=xs.reduce((b,x)=>Math.abs(x-t)<Math.abs(b-t)?x:b,xs[0]);}
+    const rows=S.map(s=>{let v=s.dots?((s.pts.find(p=>p[0]===t)||[])[1]):val(s,t);return v==null?"":'<div class="r"><span class="k" style="border-color:'+s.color+(s.dash?';border-top-style:dashed':'')+'"></span><b>'+o.yfmt(v,true)+'</b>'+esc(s.name)+'</div>';}).join("");
+    if(!rows){tip.hidden=true;return;}
+    xh.setAttribute("x1",X(t));xh.setAttribute("x2",X(t));xh.setAttribute("visibility","visible");
+    tip.innerHTML='<div class="h">'+esc(fmt(new Date(t).toISOString().slice(0,10)))+'</div>'+rows;tip.hidden=false;
+    const cx=X(t)*r.width/W,tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.width-tw,cx-tw/2))+"px";tip.style.top="-6px";tip.style.transform="translateY(-100%)";
+  };
+  svg.addEventListener("pointermove",move);svg.addEventListener("pointerdown",move);
+  svg.addEventListener("pointerleave",()=>{tip.hidden=true;xh.setAttribute("visibility","hidden");});
+}
+function barChart(el,o){
+  const W=Math.max(260,el.clientWidth||320),H=o.h||170,L=o.left||50,R=12,T=12,B=22,P=o.pts;
+  if(!P.length){el.innerHTML='<div class="empty">No data yet.</div>';return;}
+  const tk=niceTicks(0,Math.max(...P.map(p=>p[1]))*1.08,4),y1=tk[tk.length-1];
+  const Y=v=>T+(1-v/y1)*(H-T-B),bw=(W-L-R)/P.length;
+  let g='';tk.forEach(v=>{g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#232831"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+o.yfmt(v)+'</text>';});
+  const every=Math.ceil(P.length/6);
+  P.forEach((p,i)=>{const x=L+i*bw+1,w=Math.max(2,bw-2),y=Y(p[1]),h=H-B-y,r=Math.min(4,w/2);
+    g+='<path data-i="'+i+'" d="M'+x+' '+(H-B)+'V'+(y+r)+'Q'+x+' '+y+' '+(x+r)+' '+y+'H'+(x+w-r)+'Q'+(x+w)+' '+y+' '+(x+w)+' '+(y+r)+'V'+(H-B)+'Z" fill="'+o.color+'"/>';
+    if(i%every===0)g+='<text x="'+(x+w/2)+'" y="'+(H-5)+'" text-anchor="middle">'+mon(p[0])+'</text>';});
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img" aria-label="'+esc(o.label||"Chart")+'">'+g+'</svg><div class="tip" hidden></div>';
+  const svg=el.querySelector("svg"),tip=el.querySelector(".tip"),bars=svg.querySelectorAll("path");
+  const move=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,i=Math.max(0,Math.min(P.length-1,Math.floor((px-L)/bw)));
+    bars.forEach((b,j)=>b.setAttribute("opacity",j===i?"1":".55"));
+    tip.innerHTML='<div class="h">'+mon(P[i][0])+'</div><div class="r"><span class="k" style="border-color:'+o.color+'"></span><b>'+money(P[i][1])+'</b>'+esc(o.name)+'</div>';tip.hidden=false;
+    const cx=(L+i*bw+bw/2)*r.width/W,tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.width-tw,cx-tw/2))+"px";tip.style.top="-6px";tip.style.transform="translateY(-100%)";};
+  svg.addEventListener("pointermove",move);svg.addEventListener("pointerdown",move);
+  svg.addEventListener("pointerleave",()=>{tip.hidden=true;bars.forEach(b=>b.setAttribute("opacity","1"));});
+}
+function keys(list){return '<div class="keys">'+list.map(k=>'<span><span class="k" style="border-color:'+k[1]+(k[2]?';border-top-style:dashed':'')+'"></span>'+esc(k[0])+'</span>').join("")+'</div>';}
+function table(head,rows){return '<details class="tbl"><summary>Show the numbers</summary><table><tr>'+head.map(h=>'<th>'+esc(h)+'</th>').join("")+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join("")+'</tr>').join("")+'</table></details>';}
+
+/* ---------- trends ---------- */
+let RANGE="1y";
+const C={actual:"#D9A441",plan:"#6FA58B",ind:"#8FA9D6",never:"#6B7280",loan:"#D9A441",rate:"#E58A74",int:"#C8553D"};
+function renderTrends(){
+  const el=$("v-trends"),M=(LATEST&&LATEST.data&&LATEST.data.metrics)||{};
+  const NA=SER.net_assets||[],PL=SER.plan_ontrack||[],IN=SER.plan_industry||[],NV=SER.plan_never||[],g0=(SER.plan_growth||[])[0];
+  const LO=SER.loan_owing||[],LR=(SER.loan_rate||[]),IM=SER.loan_interest_m||[],BE=SER.breakeven_g||[];
+  let h='<div class="card"><h3>Net assets vs the plan</h3><div class="sub">Stay on or above the green line and the SMSF should finish ahead of an industry fund at 60.'+(g0?' The plan was set on '+esc(fmt(new Date(g0[0]).toISOString().slice(0,10)))+' assuming '+g0[1].toFixed(2)+'% a year property growth.':'')+'</div>'
+    +'<div class="rng">'+[["1y","1Y"],["5y","5Y"],["15y","15Y"]].map(r=>'<button data-r="'+r[0]+'" class="'+(RANGE===r[0]?"on":"")+'">'+r[1]+'</button>').join("")+'</div>'
+    +'<div class="chart" id="cNet"></div>'+keys([["Actual",C.actual],["On-track path",C.plan,1],["Industry fund (switch now)",C.ind,1],["Industry fund (never left)",C.never,1]])
+    +table(["Date","On-track","Industry","Never left"],PL.map((p,i)=>[new Date(p[0]).getUTCFullYear()+"",kmoney(p[1]),IN[i]?kmoney(IN[i][1]):"",NV[i]?kmoney(NV[i][1]):""]))+'</div>';
+  h+='<div class="card"><h3>Property growth needed</h3><div class="sub">The yearly property growth needed to beat rolling everything into an industry fund today. <b>Lower is better.</b> It falls when rates drop, rent rises, or the property is revalued up.</div>'
+    +'<div class="big" style="font-size:36px">'+pct(M.breakeven_g)+'<span style="font-size:16px;color:var(--dim)"> p.a. now</span></div>'
+    +'<div class="chart" id="cBE"></div>'+(BE.length<3?'<div class="note">Builds up week by week from the Monday digest.</div>':'')+'</div>';
+  const paid=LO.length?LO[0][1]-LO[LO.length-1][1]:0,intTot=IM.reduce((a,p)=>a+p[1],0),months=LO.length?Math.round((LO[LO.length-1][0]-LO[0][0])/(30.4*DAY)):0;
+  h+='<div class="card"><h3>Loan owing</h3><div class="sub">Paid down <b>'+money(paid)+'</b> in '+months+' months, while <b>'+money(intTot)+'</b> of interest was charged. At today’s rate almost all of each repayment is interest.</div>'
+    +'<div class="chart" id="cLoan"></div>'+table(["Month","Owing","Interest"],LO.slice().reverse().map(p=>{const im=IM.find(x=>x[0]===p[0]);return [mon(p[0]),money(p[1]),im?money(im[1]):""];}))+'</div>';
+  h+='<div class="card"><h3>Loan rate</h3><div class="sub">Variable rate since settlement.</div><div class="chart" id="cRate"></div>'
+    +table(["From","Rate"],LR.filter((p,i)=>i===0||p[1]!==LR[i-1][1]).reverse().map(p=>[fmt(new Date(p[0]).toISOString().slice(0,10)),pct(p[1])]))+'</div>';
+  h+='<div class="card"><h3>Interest each month</h3><div class="sub">Rising with each rate rise. Last month: '+(IM.length?money(IM[IM.length-1][1]):"—")+'.</div><div class="chart" id="cInt"></div></div>';
+  if(M.rate_cut_25bp_yr!=null)h+='<div class="sect">What moves the needle</div><div class="facts">'
+    +'<div class="fact"><span class="fv">'+kmoney(M.rate_cut_25bp_yr)+'</span><span>less interest a year for every 0.25% rate cut</span></div>'
+    +'<div class="fact"><span class="fv">$2,600</span><span>more rent a year for every $50 a week rent rise</span></div>'
+    +'<div class="fact"><span class="fv">$'+Math.round(M.offset_per_1k_yr)+'</span><span>interest saved a year for every $1,000 kept in the offset account</span></div>'
+    +'<div class="fact"><span class="fv">$10k</span><span>higher net assets for every $10k the property is valued above $'+Math.round((M.property||0)/1000)+'k</span></div></div>';
+  h+='<div class="note">Projections use the 15-year model: industry fund 7% a year after fees, shares and gold 6.5%, contributions growing 3%, property sold at 60 with 2.5% costs. These are estimates, not advice.</div>';
+  el.innerHTML=h;
+  el.querySelectorAll(".rng button").forEach(b=>b.addEventListener("click",()=>{RANGE=b.dataset.r;renderTrends();}));
+  const tn=todayT(),firstA=NA.length?NA[0][0]:tn,x0=Math.min(firstA,tn)-35*DAY;
+  const x1=RANGE==="1y"?tn+365*DAY:RANGE==="5y"?tn+5*365*DAY:(PL.length?PL[PL.length-1][0]:tn+15*365*DAY);
+  lineChart($("cNet"),{label:"Net assets vs plan",x0,x1,yfmt:(v,f)=>f?money(v):kmoney(v),series:[
+    {name:"Industry (never left)",color:C.never,dash:"2 4",width:1.5,pts:NV},
+    {name:"Industry (switch now)",color:C.ind,dash:"2 4",pts:IN},
+    {name:"On-track path",color:C.plan,dash:"7 5",pts:PL},
+    {name:"Actual",color:C.actual,pts:NA,dots:true,width:2.5}]});
+  lineChart($("cBE"),{label:"Property growth needed",h:150,x0:(BE.length?BE[0][0]:tn)-21*DAY,x1:Math.max(tn,BE.length?BE[BE.length-1][0]:tn)+21*DAY,yfmt:(v)=>v.toFixed(1)+"%",left:40,
+    series:[{name:"Growth needed",color:C.actual,pts:BE,dots:true}].concat(g0?[{name:"At plan start",color:C.plan,dash:"7 5",pts:[[(BE.length?BE[0][0]:tn)-21*DAY,g0[1]],[Math.max(tn,BE.length?BE[BE.length-1][0]:tn)+21*DAY,g0[1]]]}]:[])});
+  if(LO.length)lineChart($("cLoan"),{label:"Loan owing",x0:LO[0][0]-15*DAY,x1:LO[LO.length-1][0]+15*DAY,yfmt:(v,f)=>f?money(v):kmoney(v),series:[{name:"Owing",color:C.loan,pts:LO,dots:true}]});
+  if(LR.length)lineChart($("cRate"),{label:"Loan rate",h:140,left:40,x0:LR[0][0]-15*DAY,x1:tn+15*DAY,yfmt:v=>v.toFixed(2)+"%",series:[{name:"Rate",color:C.rate,pts:LR,step:true,extend:true}]});
+  if(IM.length)barChart($("cInt"),{label:"Monthly interest",name:"interest",color:C.int,pts:IM,yfmt:v=>"$"+Math.round(v).toLocaleString("en-AU")});
+}
+let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!$("v-trends").hidden)renderTrends();},200);});
+
+/* ---------- docs ---------- */
+let DOCTYPE="", DOCQ="", DOCHITS=null, qt;
+function sumHTML(list,empty){
+  return list.length?list.map(s=>'<details class="sum" data-id="'+s.id+'"><summary><span class="st"><span class="n">'+esc(s.title)+'</span><br><span class="s">'+esc((s.doc_type?s.doc_type+" · ":"")+fmt(s.doc_date))+'</span></span><span class="chev">&#8250;</span></summary><div class="mdcard"><div class="spinner"></div></div>'+(s.dropbox_path?'<div class="path">Source: '+esc(s.dropbox_path)+'</div>':'')+'</details>').join(""):'<div class="empty">'+empty+'</div>';
+}
+function bindSum(box){
+  box.querySelectorAll("details.sum").forEach(el=>el.addEventListener("toggle",async()=>{
+    if(!el.open||el.dataset.loaded)return; el.dataset.loaded="1";
+    const b=el.querySelector(".mdcard");
+    try{b.innerHTML=md(await summaryBody(+el.dataset.id));}catch(e){b.innerHTML='<p class="msg err">Couldn’t load: '+esc(e.message||e)+'</p>';}
+  }));
+}
+function renderDocs(){
+  const types=[...new Set(SUM.map(s=>s.doc_type).filter(Boolean))].sort();
+  $("chips").innerHTML=['<button data-t="" class="'+(DOCTYPE?"":"on")+'">All ('+SUM.length+')</button>'].concat(types.map(t=>'<button data-t="'+esc(t)+'" class="'+(DOCTYPE===t?"on":"")+'">'+esc(t)+'</button>')).join("");
+  $("chips").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{DOCTYPE=b.dataset.t;renderDocs();}));
+  const list=SUM.filter(s=>(!DOCTYPE||s.doc_type===DOCTYPE)&&(DOCHITS==null||DOCHITS.has(s.id)));
+  $("docList").innerHTML=sumHTML(list,DOCQ?"No summaries mention that.":"No summaries yet.");
+  bindSum($("docList"));
+}
+$("q").addEventListener("input",()=>{clearTimeout(qt);qt=setTimeout(async()=>{
+  DOCQ=$("q").value.trim().replace(/[,()%*\\]/g," ").trim();
+  if(!DOCQ){DOCHITS=null;renderDocs();return;}
+  const {data,error}=await sb.from("smsf_summaries").select("id").or("title.ilike.*"+DOCQ+"*,doc_type.ilike.*"+DOCQ+"*,body_md.ilike.*"+DOCQ+"*");
+  DOCHITS=new Set(error?[]:(data||[]).map(x=>x.id));renderDocs();
+},250);});
 
 /* ---------- routing ---------- */
 function route(){
-  const m=/^#\/w\/(\d{4}-\d{2}-\d{2})$/.exec(location.hash||"");
-  const inWeek=!!(m&&WEEKS.includes(m[1]));
-  $("v-list").hidden=inWeek;$("v-week").hidden=!inWeek;
-  if(inWeek)renderWeek(m[1]);else renderList();
+  const hs=location.hash||"",m=/^#\/w\/(\d{4}-\d{2}-\d{2})$/.exec(hs);
+  const v=m&&WEEKS.includes(m[1])?"week":hs==="#/trends"?"trends":hs==="#/weeks"?"list":hs==="#/docs"?"docs":"home";
+  [["home","v-home"],["trends","v-trends"],["docs","v-docs"],["list","v-list"],["week","v-week"]].forEach(([k,id])=>$(id).hidden=k!==v);
+  [["n-home",["home"]],["n-trends",["trends"]],["n-weeks",["list","week"]],["n-docs",["docs"]]].forEach(([id,ks])=>{const on=ks.includes(v);$(id).classList.toggle("on",on);if(on)$(id).setAttribute("aria-current","page");else $(id).removeAttribute("aria-current");});
+  if(v==="week")renderWeek(m[1]);else if(v==="list")renderList();else if(v==="docs")renderDocs();
+  else if(v==="trends"){if(EXTRA_ERR)$("v-trends").innerHTML='<p class="msg err">Couldn’t load trends: '+esc(EXTRA_ERR)+'</p>';else renderTrends();}
+  else{if(EXTRA_ERR)$("v-home").innerHTML='<p class="msg err">Couldn’t load the overview: '+esc(EXTRA_ERR)+'</p>';else renderHome();}
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",()=>{if(!$("app").hidden)route();});
 
 /* ---------- boot ---------- */
+let EXTRA_ERR=null;
 async function boot(){
   if(!sb){$("gate").hidden=false;$("gate").textContent="Couldn’t load the app. Check your connection and reload.";return;}
   let s=null;try{const r=await sb.auth.getSession();s=r.data.session;}catch(e){}
@@ -280,7 +605,10 @@ async function boot(){
     const a=document.createElement("a");a.href="../";a.textContent="Bat Cave";g.append(a," to open your SMSF digests.");return;
   }
   $("app").hidden=false;
-  try{await load();}catch(e){$("weeks").innerHTML="";$("listMsg").classList.add("err");$("listMsg").textContent="Couldn’t load your digests: "+(e.message||e);return;}
+  $("v-home").innerHTML='<div class="spinner"></div>';
+  const [r1,r2]=await Promise.allSettled([load(),loadExtra()]);
+  if(r1.status==="rejected"){$("weeks").innerHTML="";$("listMsg").classList.add("err");$("listMsg").textContent="Couldn’t load your digests: "+(r1.reason&&r1.reason.message||r1.reason);}
+  if(r2.status==="rejected")EXTRA_ERR=String(r2.reason&&r2.reason.message||r2.reason);
   route();
 }
 boot();
