@@ -85,34 +85,56 @@ button{font-family:inherit;color:inherit;}
 .brand{display:flex;align-items:center;gap:12px;}
 .brand svg{width:34px;height:34px;}
 .brand h1{font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:.12em;text-transform:uppercase;line-height:1;}
-.view{display:none;flex:1;flex-direction:column;}
-.view.on{display:flex;animation:slide .35s cubic-bezier(.2,.8,.2,1) both;}
-.view.back.on{animation-name:slideback;}
-@keyframes slide{from{opacity:0;transform:translateX(26px);}to{opacity:1;transform:none;}}
-@keyframes slideback{from{opacity:0;transform:translateX(-26px);}to{opacity:1;transform:none;}}
-.tiles{flex:1;display:flex;flex-direction:column;gap:16px;justify-content:flex-end;min-height:0;}
-.tile{--c:var(--gold);position:relative;flex:1;min-height:150px;max-height:300px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:6px;
-  text-align:left;border-radius:22px;padding:24px 24px 22px;cursor:pointer;overflow:hidden;border:1px solid var(--line);
+.home{flex:1;display:flex;flex-direction:column;}
+.hello{margin:6px 2px 18px;animation:rise .6s .05s both;}
+.hello .kicker{font-family:var(--display);font-weight:700;letter-spacing:.3em;font-size:12px;color:var(--dim);text-transform:uppercase;}
+.hello h2{font-family:var(--display);font-weight:800;font-size:clamp(34px,10vw,48px);line-height:.95;text-transform:uppercase;letter-spacing:.03em;margin-top:6px;}
+.hello h2 em{font-style:normal;color:var(--gold);}
+
+/* tools: search (appears at 9+ apps) and category chips (appear once there are real groups) */
+.search{position:relative;margin-bottom:12px;animation:rise .5s .1s both;}
+.search svg{position:absolute;left:16px;top:50%;width:18px;height:18px;transform:translateY(-50%);stroke:var(--dim);fill:none;stroke-width:2;stroke-linecap:round;}
+.search input{width:100%;min-height:48px;padding:0 16px 0 44px;border-radius:14px;border:1px solid var(--line);background:rgba(17,20,26,.75);color:var(--text);font-family:var(--body);font-size:16px;outline:none;}
+.search input:focus{border-color:var(--gold);}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -18px 16px;padding:0 18px 2px;scrollbar-width:none;animation:rise .5s .15s both;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(17,20,26,.75);cursor:pointer;
+  font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);transition:background .2s,color .2s;}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#16110A;}
+
+/* the grid: one flat wall of apps, 2 columns on phone, more on wider screens */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+@media (min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (min-width:920px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+.app{--c:var(--gold);--i:0;position:relative;min-height:168px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:14px;
+  padding:16px;border-radius:20px;border:1px solid var(--line);text-align:left;cursor:pointer;overflow:hidden;
   background:
-    radial-gradient(420px 220px at 100% 0%,color-mix(in srgb,var(--c) 30%,transparent),transparent 70%),
-    linear-gradient(160deg,var(--stone-2),var(--stone));
-  transition:transform .14s,border-color .2s,box-shadow .2s;animation:rise .6s both;box-shadow:0 14px 34px rgba(0,0,0,.45);}
-.tile:nth-child(1){animation-delay:.12s;} .tile:nth-child(2){animation-delay:.24s;} .tile:nth-child(3){animation-delay:.36s;} .tile:nth-child(4){animation-delay:.48s;}
-.tile:active{transform:scale(.97);border-color:var(--c);box-shadow:0 6px 18px rgba(0,0,0,.5),0 0 0 1px var(--c);}
-.tile .ic{position:absolute;right:20px;top:20px;width:56px;height:56px;color:var(--c);opacity:.95;}
-.tile .ic svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
-.tile .name{font-family:var(--display);font-weight:800;font-size:clamp(40px,12vw,56px);line-height:.95;letter-spacing:.03em;text-transform:uppercase;}
-.tile .sub{color:var(--dim);font-size:16px;}
-.tile .go{position:absolute;right:22px;bottom:20px;font-size:30px;color:var(--c);transition:transform .2s;}
-.tile:active .go{transform:translateX(5px);}
-.signout{align-self:center;margin-top:20px;animation:rise .6s .6s both;}
-.sub-head{margin:4px 2px 18px;animation:rise .5s both;}
-.sub-head .kicker{font-family:var(--display);font-weight:700;letter-spacing:.3em;font-size:13px;color:var(--dim);text-transform:uppercase;}
-.sub-head h2{font-family:var(--display);font-weight:800;font-size:clamp(44px,13vw,64px);line-height:.95;text-transform:uppercase;letter-spacing:.03em;margin-top:6px;}
-.back-bar{margin-top:20px;display:flex;}
-.back-btn{flex:1;min-height:64px;border-radius:18px;background:var(--stone-2);border:1px solid var(--line);font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .12s;}
-.back-btn:active{transform:scale(.97);}
-.note{padding:46px 12px;text-align:center;color:var(--dim);line-height:1.6;}
+    radial-gradient(260px 160px at 0% 0%,color-mix(in srgb,var(--c) 22%,transparent),transparent 70%),
+    linear-gradient(165deg,var(--stone-2),var(--stone));
+  box-shadow:0 12px 28px rgba(0,0,0,.42);transition:transform .14s,border-color .2s,box-shadow .2s;
+  animation:rise .5s both;animation-delay:calc(var(--i) * 60ms + .12s);}
+.app::before{content:'';position:absolute;left:16px;right:16px;top:0;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--c),transparent);opacity:.85;}
+.app:active{transform:scale(.96);border-color:var(--c);box-shadow:0 4px 14px rgba(0,0,0,.5),0 0 0 1px var(--c);}
+.app .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:none;color:var(--c);
+  background:color-mix(in srgb,var(--c) 13%,transparent);border:1px solid color-mix(in srgb,var(--c) 38%,transparent);}
+.app .ic svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.app .tag{position:absolute;top:18px;right:16px;max-width:58%;font-family:var(--display);font-weight:700;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--c);opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.app .txt{min-width:0;}
+.app .name{font-family:var(--display);font-weight:800;font-size:25px;line-height:.98;letter-spacing:.03em;text-transform:uppercase;}
+.app .sub{color:var(--dim);font-size:13.5px;line-height:1.32;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+/* hero: the app you opened last, full width */
+.app.hero{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:16px;padding:20px 18px;}
+.app.hero .ic{width:62px;height:62px;border-radius:16px;}
+.app.hero .ic svg{width:36px;height:36px;}
+.app.hero .txt{flex:1;padding-top:12px;}
+.app.hero .name{font-size:clamp(30px,8.5vw,40px);}
+.app.hero .tag{max-width:none;}
+.app.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:16px;}
+.app.wide .txt{flex:1;padding-top:10px;}
+.app.hero .go{font-size:28px;color:var(--c);transition:transform .2s;}
+.app.hero:active .go{transform:translateX(5px);}
+.signout{align-self:center;margin-top:28px;animation:rise .6s .6s both;}
+.note{grid-column:1/-1;padding:46px 12px;text-align:center;color:var(--dim);line-height:1.6;}
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--stone-2);border:1px solid var(--line);padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;font-size:15px;}
 #toast.on{opacity:1;}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;}}
@@ -139,11 +161,10 @@ button{font-family:inherit;color:inherit;}
       <h1>Bat Cave</h1>
     </div>
   </header>
-  <section class="view on" id="v-home"><div class="tiles" id="homeTiles"></div></section>
-  <section class="view" id="v-sub">
-    <div class="sub-head"><div class="kicker">The Bat Cave</div><h2 id="subTitle"></h2></div>
-    <div class="tiles" id="subTiles"></div>
-    <div class="back-bar"><button class="back-btn" onclick="goHome()"><span>&#8592;</span> Back</button></div>
+  <section class="home">
+    <div class="hello" id="hello"></div>
+    <div id="tools"></div>
+    <div class="grid" id="grid"></div>
   </section>
   <button class="btn ghost signout" onclick="signOut()">Sign out</button>
 </div>
@@ -181,9 +202,14 @@ const ICONS={
   dots:'<svg viewBox="0 0 48 48"><circle cx="12" cy="24" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="36" cy="24" r="3"/></svg>',
   film:'<svg viewBox="0 0 48 48"><rect x="8" y="10" width="32" height="28" rx="3"/><path d="M16 10v28M32 10v28M8 18h8M8 30h8M32 18h8M32 30h8"/></svg>',
   vault:'<svg viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="4"/><circle cx="24" cy="24" r="7"/><path d="M24 17v3M24 28v3M17 24h3M28 24h3M12 39v3M36 39v3"/></svg>',
+  chart:'<svg viewBox="0 0 48 48"><path d="M8 40h32"/><path d="M10 32l9-9 7 6 12-14"/><path d="M31 15h7v7"/></svg>',
   default:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="14"/><path d="M24 16v16M16 24h16"/></svg>'
 };
-const ACCENTS=['var(--trip)','var(--album)','var(--gold)','var(--ember)'];
+/* accent per app, picked from a fixed palette by a hash of its category (or label) so it stays stable as apps are added */
+const ACCENTS=['#4FA3A5','#C8553D','#D9A441','#7FA65A','#6E95C9','#C77A9B','#E0894A'];
+const SEARCH_AT=9;      /* show the search box once there are this many apps */
+const RECENT_KEY='cave_recent';
+let FILTER='All', QUERY='', SHOW_CATS=false;
 
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -221,15 +247,17 @@ async function boot(){
       setGate(EMBLEM+'<div class="caption" style="margin-top:18px">Not on the list</div><p class="gate-msg">This GitHub account is not authorised.</p><div class="cta" style="animation-delay:0s"><button class="btn" onclick="signIn()">Try another account</button></div>');
       return;
     }
+    ME=String(u.full_name||u.name||'').trim().split(/\s+/)[0]||'';
     $('gate').style.display='none';$('app').style.display='flex';
-    $('homeTiles').innerHTML='<div class="note"><div class="spinner" style="margin:0 auto 14px"></div>Opening the cave…</div>';
-    try{await load();}catch(e){$('homeTiles').innerHTML='<div class="note">Couldn’t load your apps.<br>'+esc(e.message||e)+'<br><br><button class="btn ghost" onclick="retry()">Retry</button></div>';return;}
-    route();
+    $('grid').innerHTML='<div class="note"><div class="spinner" style="margin:0 auto 14px"></div>Opening the cave…</div>';
+    try{await load();}catch(e){$('grid').innerHTML='<div class="note">Couldn’t load your apps.<br>'+esc(e.message||e)+'<br><br><button class="btn ghost" onclick="retry()">Retry</button></div>';return;}
+    if(location.hash)history.replaceState(null,'',location.pathname+location.search); /* old #/id sub-screen links land on home */
+    renderHome();
   }finally{booting=false;}
 }
+let ME='';
 function retry(){boot();}
-sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')boot();});
-window.addEventListener('hashchange',()=>{if($('app').style.display==='flex'&&LINKS.length)route(true);});
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(boot,0);});
 boot();
 
 async function load(){
@@ -238,43 +266,75 @@ async function load(){
 }
 
 function safeUrl(u){return typeof u==='string'&&/^https:\/\//i.test(u)?u:null;}
-function childrenOf(id){return LINKS.filter(l=>l.parent_id===id);}
 
-function tileHtml(l,i){
-  const kids=childrenOf(l.id).length, url=safeUrl(l.url);
-  const action=kids?'openSub('+l.id+')':(url?'openApp('+l.id+')':'');
-  const accent=ACCENTS[i%ACCENTS.length];
-  return '<button class="tile" style="--c:'+accent+'" '+(action?'onclick="'+action+'"':'disabled')+'>'
-    +'<span class="ic">'+(ICONS[l.icon]||ICONS.default)+'</span>'
-    +'<span class="name">'+esc(l.label)+'</span>'
-    +(l.subtitle?'<span class="sub">'+esc(l.subtitle)+'</span>':'')
-    +'<span class="go">&#8594;</span></button>';
+/* Every row with a https url is an app. Rows without a url are just groups:
+   an app's category is its own `category` field if the table has one, else its parent group's label.
+   A catch-all group named "Others" gives no category. Order: group order, then the app's own order. */
+function category(l){
+  if(l.category)return String(l.category);
+  const p=LINKS.find(x=>x.id===l.parent_id);
+  return p&&!/^others?$/i.test(p.label)?p.label:'';
+}
+function apps(){
+  const rank=l=>{const p=LINKS.find(x=>x.id===l.parent_id);return [(p?p.sort_order:l.sort_order)||0,p?(l.sort_order||0):-1,l.id];};
+  return LINKS.filter(l=>safeUrl(l.url)).map(l=>({...l,cat:category(l),_r:rank(l)}))
+    .sort((a,b)=>a._r[0]-b._r[0]||a._r[1]-b._r[1]||a._r[2]-b._r[2]);
+}
+function accent(key){let h=0;for(const ch of String(key))h=(h*31+ch.charCodeAt(0))>>>0;return ACCENTS[h%ACCENTS.length];}
+function recent(){try{return JSON.parse(localStorage.getItem(RECENT_KEY)||'{}')||{};}catch(e){return {};}}
+function markRecent(id){try{const r=recent();r[id]=Date.now();localStorage.setItem(RECENT_KEY,JSON.stringify(r));}catch(e){}}
+function greeting(){
+  const h=+new Intl.DateTimeFormat('en-AU',{hour:'numeric',hourCycle:'h23',timeZone:'Australia/Sydney'}).format(new Date());
+  return h<5?'Late night':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+}
+
+function appHtml(a,i,hero,wide){
+  const cat=SHOW_CATS?a.cat:'';
+  const tag=hero?('Last opened'+(cat?' · '+cat:'')):cat;
+  return '<button class="app'+(hero?' hero':'')+(wide?' wide':'')+'" style="--c:'+accent(a.cat||a.label)+';--i:'+i+'" onclick="openApp('+a.id+')">'
+    +(tag?'<span class="tag">'+esc(tag)+'</span>':'')
+    +'<span class="ic">'+(ICONS[a.icon]||ICONS.default)+'</span>'
+    +'<span class="txt"><span class="name" style="display:block">'+esc(a.label)+'</span>'
+    +(a.subtitle?'<span class="sub">'+esc(a.subtitle)+'</span>':'')+'</span>'
+    +(hero?'<span class="go">&#8594;</span>':'')+'</button>';
 }
 
 function renderHome(){
-  const top=LINKS.filter(l=>l.parent_id==null);
-  $('homeTiles').innerHTML=top.length?top.map(tileHtml).join(''):'<div class="note">No apps yet.<br>Add rows to <b>cave_links</b> in Supabase.</div>';
+  const list=apps();
+  $('hello').innerHTML='<div class="kicker">'+list.length+' app'+(list.length===1?'':'s')+' in the cave</div>'
+    +'<h2>'+esc(greeting())+(ME?', <em>'+esc(ME)+'</em>':'')+'</h2>';
+  /* chips only when there are at least two real categories */
+  const cats=[...new Set(list.map(a=>a.cat).filter(Boolean))];
+  SHOW_CATS=cats.length>=2;
+  if(FILTER!=='All'&&!cats.includes(FILTER))FILTER='All';
+  $('tools').innerHTML=
+    (list.length>=SEARCH_AT?'<label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search the cave" autocomplete="off" value="'+esc(QUERY)+'" oninput="QUERY=this.value;renderGrid()"/></label>':'')
+    +(cats.length>=2?'<div class="chips">'+['All',...cats].map(c=>'<button class="chip'+(c===FILTER?' on':'')+'" onclick="setFilter(this)" data-c="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>':'');
+  renderGrid();
 }
-function renderSub(id){
-  const p=LINKS.find(l=>l.id===id); if(!p){goHome();return;}
-  $('subTitle').textContent=p.label;
-  const kids=childrenOf(id);
-  $('subTiles').innerHTML=kids.length?kids.map((k,i)=>tileHtml(k,i)).join(''):'<div class="note">Nothing in here yet.</div>';
+function setFilter(btn){
+  FILTER=btn.dataset.c;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===btn));
+  renderGrid();
 }
-function show(v,back){
-  ['home','sub'].forEach(n=>{const el=$('v-'+n);el.classList.toggle('on',n===v);el.classList.toggle('back',!!back);});
-  window.scrollTo(0,0);
+function renderGrid(){
+  const list=apps();
+  if(!list.length){$('grid').innerHTML='<div class="note">No apps yet.<br>Add rows to <b>cave_links</b> in Supabase.</div>';return;}
+  const q=QUERY.trim().toLowerCase();
+  let shown=list.filter(a=>(FILTER==='All'||a.cat===FILTER)&&(!q||(a.label+' '+(a.subtitle||'')+' '+a.cat).toLowerCase().includes(q)));
+  let hero=null;
+  if(FILTER==='All'&&!q&&list.length>3){
+    const r=recent(); let best=0;
+    for(const a of list){if((r[a.id]||0)>best){best=r[a.id];hero=a;}}
+    if(hero)shown=shown.filter(a=>a.id!==hero.id);
+  }
+  $('grid').innerHTML=(hero?appHtml(hero,0,true):'')
+    +(shown.length?shown.map((a,i)=>appHtml(a,i+(hero?1:0),false,shown.length%2===1&&i===shown.length-1&&window.innerWidth<620)).join(''):(hero?'':'<div class="note">Nothing matches.</div>'));
 }
-function route(back){
-  const m=/^#\/(\d+)$/.exec(location.hash||'');
-  if(m){renderSub(+m[1]);show('sub',back);}
-  else{renderHome();show('home',back);}
-}
-function openSub(id){location.hash='#/'+id;}
-function goHome(){if(location.hash){history.length>1?history.back():(location.hash='');}else route(true);}
 function openApp(id){
   const l=LINKS.find(x=>x.id===id), url=l&&safeUrl(l.url);
   if(!url){toast('No link set');return;}
+  markRecent(id);
   location.href=url;
 }
 </script>
