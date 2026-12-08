@@ -129,6 +129,45 @@ html.lock{overflow:hidden}
 .sh-del{min-width:44px;min-height:44px;border:none;background:none;color:var(--muted);font-size:20px;cursor:pointer;border-radius:8px;font-family:var(--mono)}
 .sh-del.arm{color:#fff;background:var(--accent);font-size:13px;padding:0 10px}
 @media (prefers-reduced-motion:reduce){.sheet-bg,.sheet-card{animation:none}.cards .card{transition:none}}
+/* ---- navigation: sticky jump bar, today strip, per-card status ---- */
+.jump{position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+  margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px))) 14px;padding:10px max(16px,env(safe-area-inset-left,0px));
+  background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.jump::-webkit-scrollbar{display:none}
+.jc{flex:none;min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;
+  font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:.04em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px;transition:background .2s,color .2s}
+.jc .p{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0}
+.jc.done .p{color:#2E8B57}
+.jc.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.jc.on .p{color:var(--bg);opacity:.75}
+details.group{scroll-margin-top:72px}
+.today{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:10px}
+.td-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted)}
+.td-top b{font-family:var(--display);font-size:22px;font-weight:700;text-transform:uppercase;color:var(--ink);letter-spacing:.02em}
+.td-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.td-bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.td-go{min-height:52px;border:none;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;line-height:1.1;
+  font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.04em;text-transform:uppercase;text-align:left}
+.td-go small{display:block;margin-bottom:4px;font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.06em;opacity:.85}
+.td-go:active{transform:scale(.98)}
+.cards .fig{position:relative}
+.badge{position:absolute;top:8px;right:8px;padding:3px 8px;border-radius:999px;background:#2E8B57;color:#fff;font-family:var(--mono);font-size:11px;letter-spacing:.04em}
+.cards .card.done{border-color:#2E8B57}
+.stat{font-family:var(--mono);font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-height:1.2em}
+.stat b{color:var(--ink);font-weight:500}
+.gt{color:#2E8B57;margin-right:6px}
+/* sheet: rest timer and prev/next */
+.sh-rest{position:relative;overflow:hidden;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;
+  font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums}
+.sh-rest::before{content:"";position:absolute;inset:0;width:var(--p,0%);background:var(--accent-soft);transition:width 1s linear}
+.sh-rest span{position:relative}
+.sh-rest.over{border-color:#2E8B57;color:#2E8B57}
+.sh-nav{display:grid;grid-template-columns:auto 1fr;gap:10px}
+.sh-nav button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;padding:0 14px;
+  font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-nav button:disabled{opacity:.35;cursor:default}
+.sh-nav #shNext{text-align:right}
+.sh-pos{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:-8px}
 a.cave-back{display:flex;align-items:center;justify-content:center;gap:10px;margin:24px 0 8px;min-height:64px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:800;font-size:22px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
 a.cave-back:active{transform:scale(.97)}
 </style>
@@ -147,8 +186,14 @@ a.cave-back:active{transform:scale(.97)}
     <span><b>Tempo 3-1-1</b>: 3s lowering, 1s pause at the stretch, 1s lift</span>
     <span><b>Progress</b>: add a rep, then add weight</span>
   </div>
+  <div class="today" id="today" hidden>
+    <div class="td-top"><b id="tdTitle">Today</b><span id="tdTxt"></span></div>
+    <div class="td-bar"><i id="tdBar"></i></div>
+    <button class="td-go" id="tdGo" type="button"></button>
+  </div>
 </header>
-<details class="group warm" id="warm" open>
+<nav class="jump" id="jump" aria-label="Jump to muscle group"></nav>
+<details class="group warm" id="warm">
   <summary><span class="num">W</span><span style="min-width:0"><div class="gname">Warm-up</div><div class="gsub">About 10 minutes, before any hard set</div></span><span class="gmeta">3 steps<span class="chev" aria-hidden="true">›</span></span></summary>
   <div class="panel">
     <ol class="wsteps">
@@ -313,22 +358,25 @@ function setT(an,t){
 }
 
 const root=document.getElementById("groups");
+const ORDER=[]; /* every exercise in session order: {ex,gi,key,card} */
 G.forEach((g,gi)=>{
   const d=document.createElement("details");d.className="group";d.id="g"+gi;
   const sets=g.ex.length*2+"–"+g.ex.length*3;
-  d.innerHTML=`<summary><span class="num">${gi+1}</span><span style="min-width:0"><div class="gname">${g.n}</div><div class="gsub">${g.sub}</div></span><span class="gmeta">${g.ex.length} ex · ${sets} <span class="lbl">sets</span><span class="chev" aria-hidden="true">›</span></span></summary><div class="panel"><div class="cards"></div></div>`;
+  d.innerHTML=`<summary><span class="num">${gi+1}</span><span style="min-width:0"><div class="gname">${g.n}</div><div class="gsub">${g.sub}</div></span><span class="gmeta"><span class="gt" data-g="${gi}"></span>${g.ex.length} ex · ${sets} <span class="lbl">sets</span><span class="chev" aria-hidden="true">›</span></span></summary><div class="panel"><div class="cards"></div></div>`;
   const cards=d.querySelector(".cards");
   g.ex.forEach(ex=>{
+    const idx=ORDER.length;
     const c=document.createElement("article");c.className="card";c.tabIndex=0;c.setAttribute("role","button");c.setAttribute("aria-label",ex.name+": log weight");
+    ORDER.push({ex,gi,key:slug(ex.name),card:c});
     const f=document.createElement("div");f.className="fig";f.appendChild(figure(ex));c.appendChild(f);
     const b=document.createElement("div");b.className="body";
-    b.innerHTML=`<div class="ename">${ex.name}</div><div class="target">${ex.t}</div>
+    b.innerHTML=`<div class="ename">${ex.name}</div><div class="target">${ex.t}</div><div class="stat"></div>
       <div class="dose"><span class="main">${ex.s.replace(/^2 × /,"2–3 × ")}</span><span>Rest ${ex.r}</span><span>RIR 1–2</span></div>
       <ul class="cues">${ex.c.map(x=>`<li>${x}</li>`).join("")}</ul>
       <a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ex.q)}" target="_blank" rel="noopener">Watch form videos ↗</a>`;
     c.appendChild(b);cards.appendChild(c);
-    c.addEventListener("click",e=>{if(e.target.closest("a"))return;openSheet(ex.name,slug(ex.name),c)});
-    c.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.target.closest("a")){e.preventDefault();openSheet(ex.name,slug(ex.name),c)}});
+    c.addEventListener("click",e=>{if(e.target.closest("a"))return;openIdx(idx)});
+    c.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.target.closest("a")){e.preventDefault();openIdx(idx)}});
   });
   root.appendChild(d);
 });
@@ -362,14 +410,41 @@ function loop(ms){
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-try{const o=JSON.parse(localStorage.getItem("open-groups")||"[]");o.forEach(i=>{const d=document.getElementById("g"+i);if(d)d.open=true})}catch(e){}
-root.addEventListener("toggle",()=>{try{localStorage.setItem("open-groups",JSON.stringify([...document.querySelectorAll("details.group")].map((d,i)=>d.open?i:-1).filter(i=>i>=0)))}catch(e){}},true);
+/* one group open at a time: opening a group closes the others and scrolls it under the jump bar */
+const GROUPS=[document.getElementById("warm"),...G.map((g,gi)=>document.getElementById("g"+gi))];
+let navReady=false, userNav=false;
+function openGroup(d,scroll){
+  if(!d)return;
+  GROUPS.forEach(x=>{if(x!==d)x.open=false});
+  d.open=true;
+  if(scroll)requestAnimationFrame(()=>d.scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"}));
+}
+GROUPS.forEach(d=>d.addEventListener("toggle",()=>{
+  if(d.open){GROUPS.forEach(x=>{if(x!==d&&x.open)x.open=false});
+    if(navReady){userNav=true;requestAnimationFrame(()=>{const r=d.getBoundingClientRect();if(r.top<60||r.top>innerHeight*.5)d.scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"})});}
+    try{localStorage.setItem("training-open",d.id)}catch(e){}}
+  paintJump();
+}));
+const JUMP=document.getElementById("jump");
+JUMP.innerHTML=GROUPS.map((d,i)=>`<button type="button" class="jc" data-i="${i}">${i?G[i-1].n:"Warm-up"}<span class="p"></span></button>`).join("");
+JUMP.addEventListener("click",e=>{const b=e.target.closest(".jc");if(!b)return;userNav=true;openGroup(GROUPS[+b.dataset.i],true)});
+function paintJump(){
+  JUMP.querySelectorAll(".jc").forEach((b,i)=>{const on=GROUPS[i].open;b.classList.toggle("on",on);
+    if(on)b.scrollIntoView({inline:"nearest",block:"nearest"});});
+}
+(function restore(){
+  document.getElementById("warm").open=false;
+  let id="warm";try{id=localStorage.getItem("training-open")||"warm"}catch(e){}
+  openGroup(document.getElementById(id)||GROUPS[0],false);
+  setTimeout(()=>{navReady=true},120); /* toggle events from the restore fire async; don't treat them as taps */
+})();
 </script>
 
 <div id="sheet" class="sheet" hidden>
   <div class="sheet-bg" id="shBg"></div>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="shTitle">
     <button class="sh-x" id="shX" aria-label="Close">&times;</button>
+    <div class="sh-pos" id="shPos"></div>
     <div class="sh-ex" id="shTitle"></div>
     <div class="sh-last" id="shLast"></div>
     <div class="sh-fields">
@@ -379,6 +454,8 @@ root.addEventListener("toggle",()=>{try{localStorage.setItem("open-groups",JSON.
     <div class="sh-steps"><div><button type="button" data-w="-2.5">&minus;2.5</button><button type="button" data-w="2.5">+2.5</button></div><div><button type="button" data-r="-1">&minus;1</button><button type="button" data-r="1">+1</button></div></div>
     <button class="sh-save" id="shSave">Save set</button>
     <div class="sh-msg" id="shMsg" role="status" aria-live="polite"></div>
+    <button class="sh-rest" id="shRest" type="button" hidden><span id="shRestTxt"></span></button>
+    <div class="sh-nav"><button type="button" id="shPrev" aria-label="Previous exercise">&#8249;</button><button type="button" id="shNext"></button></div>
     <svg id="shChart" class="sh-chart" viewBox="0 0 300 96" hidden role="img" aria-label="Top weight per day"></svg>
     <div class="sh-hist-h">History</div>
     <ol class="sh-hist" id="shHist"></ol>
@@ -471,10 +548,112 @@ async function openSheet(name,key,opener){
   const {data,error}=await sb.from("training_log").select("id,weight_kg,reps,logged_on,created_at").eq("exercise_key",key).order("created_at",{ascending:false}).limit(300);
   if(tok!==shTok)return;
   if(error){$("shLast").textContent="";setMsg("Couldn\u2019t load history: "+error.message,true);return;}
-  shRows=data||[];renderLast();renderHist();
+  shRows=data||[];LOG.set(key,shRows);renderLast();renderHist();paintAll();
   const last=shRows[0];if(last){$("shW").value=fmtKg(last.weight_kg);$("shR").value=last.reps;}
-  $("shSave").disabled=false;$("shW").focus();$("shW").select();
+  $("shSave").disabled=false;
+  if(matchMedia("(pointer:fine)").matches){$("shW").focus();$("shW").select();} /* no keyboard pop-up on phones; use the steppers */
 }
+
+/* ---------- session overview: all logs loaded once, painted onto cards, groups, chips and the Today strip ---------- */
+let LOG=new Map(), CUR=-1, signedIn=false;
+const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Australia/Sydney"}).format(new Date());
+function shortDate(d){
+  const t=today(), y=new Date(Date.parse(t+"T00:00:00Z")-864e5).toISOString().slice(0,10);
+  if(d===t)return "today"; if(d===y)return "yesterday";
+  const p=String(d).split("-").map(Number);
+  return new Date(Date.UTC(p[0],p[1]-1,p[2])).toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
+}
+function todaySets(k){const t=today();return (LOG.get(k)||[]).filter(r=>r.logged_on===t).length;}
+function nextIdx(from){ /* first exercise after `from` (or from the top) that has no set today */
+  const n=ORDER.length, st=from==null?0:from+1;
+  for(let j=0;j<n;j++){const i=(st+j)%n;if(!todaySets(ORDER[i].key))return i;}
+  return -1;
+}
+async function loadAll(){
+  const s=await session(); if(!s)return;
+  const {data,error}=await sb.from("training_log").select("id,exercise_key,weight_kg,reps,logged_on,created_at").order("created_at",{ascending:false}).limit(5000);
+  if(error)return;
+  signedIn=true;LOG=new Map();
+  (data||[]).forEach(r=>{if(!LOG.has(r.exercise_key))LOG.set(r.exercise_key,[]);LOG.get(r.exercise_key).push(r);});
+  paintAll();
+  /* mid-session: jump straight to the group you're up to (unless you've already tapped around) */
+  if(!userNav&&ORDER.some(o=>todaySets(o.key))){const n=nextIdx();if(n>=0)openGroup(document.getElementById("g"+ORDER[n].gi),false);}
+}
+function paintAll(){
+  let doneEx=0,sets=0,lastDay="";
+  ORDER.forEach(o=>{
+    const rows=LOG.get(o.key)||[], td=todaySets(o.key);
+    sets+=td; if(td)doneEx++; if(rows[0]&&rows[0].logged_on>lastDay)lastDay=rows[0].logged_on;
+    const st=o.card.querySelector(".stat");st.textContent="";
+    if(rows.length){const b=document.createElement("b");b.textContent=fmtKg(rows[0].weight_kg)+" kg × "+rows[0].reps;st.append("Last ",b," · "+shortDate(rows[0].logged_on));}
+    else if(signedIn)st.textContent="Not logged yet";
+    o.card.classList.toggle("done",td>0);
+    let bd=o.card.querySelector(".badge");
+    if(td){if(!bd){bd=document.createElement("span");bd.className="badge";o.card.querySelector(".fig").appendChild(bd);}bd.textContent="✓ "+td+" set"+(td>1?"s":"");}
+    else if(bd)bd.remove();
+  });
+  G.forEach((g,gi)=>{
+    const items=ORDER.filter(o=>o.gi===gi), d=items.filter(o=>todaySets(o.key)).length, all=d===items.length;
+    document.querySelector('.gt[data-g="'+gi+'"]').textContent=d?(all?"✓ · ":d+"/"+items.length+" · "):"";
+    const chip=JUMP.querySelector('.jc[data-i="'+(gi+1)+'"]');
+    chip.querySelector(".p").textContent=d?(all?"✓":d+"/"+items.length):"";chip.classList.toggle("done",all);
+  });
+  if(!signedIn)return;
+  $("today").hidden=false;
+  const go=$("tdGo"), n=nextIdx(), total=ORDER.length;
+  $("tdBar").style.width=(100*doneEx/total).toFixed(1)+"%";
+  if(!doneEx){
+    $("tdTitle").textContent="Ready to train";
+    $("tdTxt").textContent=lastDay?"Last session "+shortDate(lastDay):"";
+  }else{
+    $("tdTitle").textContent=doneEx===total?"Session complete":"Today";
+    $("tdTxt").textContent=doneEx+" of "+total+" exercises · "+sets+" set"+(sets===1?"":"s");
+  }
+  if(n<0){go.hidden=true;return;}
+  go.hidden=false;go.textContent="";
+  const l=document.createElement("span");
+  const sm=document.createElement("small");sm.textContent=(doneEx?"Next up · ":"Start · warm-up first · ")+G[ORDER[n].gi].n;
+  l.append(sm,ORDER[n].ex.name);
+  const ar=document.createElement("span");ar.textContent="→";
+  go.append(l,ar);go.onclick=()=>openIdx(n);
+}
+
+/* open an exercise by its place in the session, with prev/next to move through without closing */
+function openIdx(i){
+  if(i<0||i>=ORDER.length)return;
+  CUR=i;const o=ORDER[i];
+  const d=document.getElementById("g"+o.gi);if(!d.open)openGroup(d,false);
+  openSheet(o.ex.name,o.key,o.card);
+  $("shPos").textContent=G[o.gi].n+" · "+(i+1)+" of "+ORDER.length+" · rest "+o.ex.r;
+  $("shPrev").disabled=i===0;
+  const nx=$("shNext");
+  if(i<ORDER.length-1){nx.disabled=false;nx.textContent="Next: "+ORDER[i+1].ex.name+" ›";}
+  else{nx.disabled=true;nx.textContent="Last exercise";}
+  tickRest();
+}
+$("shPrev").addEventListener("click",()=>openIdx(CUR-1));
+$("shNext").addEventListener("click",()=>openIdx(CUR+1));
+
+/* rest timer: starts after each saved set, uses the exercise's rest time, keeps running across exercises */
+let restEnd=0,restDur=0,restTimer=0,restBuzzed=false;
+function startRest(r){
+  const sec=parseInt(r,10)||60;restDur=sec*1000;restEnd=Date.now()+restDur;restBuzzed=false;
+  clearInterval(restTimer);restTimer=setInterval(tickRest,250);tickRest();
+}
+function stopRest(){restEnd=0;clearInterval(restTimer);$("shRest").hidden=true;}
+function tickRest(){
+  const b=$("shRest");if(!restEnd){b.hidden=true;return;}
+  const left=restEnd-Date.now();b.hidden=false;
+  if(left<=0){
+    b.classList.add("over");b.style.setProperty("--p","100%");$("shRestTxt").textContent="Rest done · go for the next set";
+    if(!restBuzzed){restBuzzed=true;try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}}
+    if(left<-90000)stopRest();return;
+  }
+  b.classList.remove("over");const s=Math.ceil(left/1000);
+  $("shRestTxt").textContent="Rest "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+" · tap to skip";
+  b.style.setProperty("--p",(100*(1-left/restDur)).toFixed(1)+"%");
+}
+$("shRest").addEventListener("click",stopRest);
 function closeSheet(){
   shTok++;armed=null;clearTimeout(armTimer);$("sheet").hidden=true;document.documentElement.classList.remove("lock");
   if(shOpener&&shOpener.focus)shOpener.focus();
@@ -488,7 +667,8 @@ async function saveRecord(){
   if(tok!==shTok)return;
   $("shSave").disabled=false;
   if(error){setMsg("Save failed: "+error.message,true);return;}
-  shRows.unshift(data);renderLast();renderHist();setMsg("Saved.");
+  shRows.unshift(data);LOG.set(key,shRows);signedIn=true;renderLast();renderHist();paintAll();setMsg("Saved.");
+  if(CUR>=0&&ORDER[CUR].key===key)startRest(ORDER[CUR].ex.r);
 }
 async function delSet(id){
   if(armed!==id){armed=id;clearTimeout(armTimer);armTimer=setTimeout(()=>{armed=null;renderHist();},3000);renderHist();return;}
@@ -496,7 +676,7 @@ async function delSet(id){
   const {error}=await sb.from("training_log").delete().eq("id",id);
   if(tok!==shTok)return;
   if(error){setMsg("Delete failed: "+error.message,true);renderHist();return;}
-  shRows=shRows.filter(r=>r.id!==id);renderLast();renderHist();setMsg("Deleted.");
+  shRows=shRows.filter(r=>r.id!==id);LOG.set(shKey,shRows);renderLast();renderHist();paintAll();setMsg("Deleted.");
 }
 function step(inp,delta,min,max,dec){
   const cur=parseFloat(inp.value);const v=Math.min(max,Math.max(min,(isFinite(cur)?cur:0)+delta));
@@ -509,6 +689,7 @@ $("shSave").addEventListener("click",saveRecord);
 $("shX").addEventListener("click",closeSheet);
 $("shBg").addEventListener("click",closeSheet);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeSheet();});
+loadAll();
 </script>
 </body>
 </html>
