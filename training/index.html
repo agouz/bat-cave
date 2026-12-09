@@ -454,6 +454,7 @@ html.stlock{overflow:hidden}
 .sp-by{position:relative;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#FFD86B;animation:fxTag .6s ease 1.2s both}
 .sp-tap{position:relative;margin-top:14px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);animation:fxTag .6s ease 1.8s both,pulse 1.8s ease-in-out 2.4s infinite}
 @media (prefers-reduced-motion:reduce){.sp-beam{display:none}}
+.sh-last b.ago{color:var(--win)}
 /* chart animation */
 .ch-line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s cubic-bezier(.6,0,.2,1) .15s forwards;filter:drop-shadow(0 0 4px rgba(255,106,43,.7))}
 @keyframes draw{to{stroke-dashoffset:0}}
@@ -868,7 +869,8 @@ function renderLast(){
   if(!shRows.length){l.textContent="No record yet. Enter your starting weight.";return;}
   const r=shRows.slice().sort((x,y)=>x.created_at<y.created_at?1:-1)[0];l.textContent="";
   const b=document.createElement("b");b.textContent=fmtKg(r.weight_kg)+" kg \u00D7 "+r.reps;
-  l.append("Last set: ",b," on "+fmtDate(r.logged_on));
+  const ag=document.createElement("b");ag.className="ago";ag.textContent=agoTxt(r.logged_on);
+  l.append("Last set: ",b," \u00B7 ",ag," ("+fmtDate(r.logged_on)+")");
   const rg=CUR>=0&&ORDER[CUR].key===shKey?range(ORDER[CUR].ex):null;
   if(rg){const h=document.createElement("span");h.className="sh-hint";
     h.textContent=r.reps>=rg.hi?"Hit the top ("+rg.hi+") \u2192 add weight, aim for "+rg.lo+"+":
@@ -907,6 +909,13 @@ async function openSheet(name,key,opener){
 /* ---------- session overview: all logs loaded once, painted onto cards, groups, chips and the Today strip ---------- */
 let LOG=new Map(), CUR=-1, signedIn=false;
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Australia/Sydney"}).format(new Date());
+/* "today" / "yesterday" / "5 days ago" / "3 weeks ago" from a YYYY-MM-DD date, Sydney calendar days */
+function agoTxt(d){
+  const p=String(d).split("-").map(Number),q=today().split("-").map(Number);
+  const n=Math.round((Date.UTC(q[0],q[1]-1,q[2])-Date.UTC(p[0],p[1]-1,p[2]))/864e5);
+  if(n<=0)return "today";if(n===1)return "yesterday";if(n<14)return n+" days ago";
+  if(n<60)return Math.round(n/7)+" weeks ago";return Math.round(n/30)+" months ago";
+}
 function shortDate(d){
   const t=today(), y=new Date(Date.parse(t+"T00:00:00Z")-864e5).toISOString().slice(0,10);
   if(d===t)return "today"; if(d===y)return "yesterday";
@@ -933,7 +942,7 @@ function paintAll(){
     const rows=LOG.get(o.key)||[], td=todaySets(o.key);
     sets+=td; if(td)doneEx++; if(rows[0]&&rows[0].logged_on>lastDay)lastDay=rows[0].logged_on;
     const st=o.card.querySelector(".stat");st.textContent="";
-    if(rows.length){const b=document.createElement("b");b.textContent=fmtKg(rows[0].weight_kg)+" kg × "+rows[0].reps;st.append("Last ",b," · "+shortDate(rows[0].logged_on));}
+    if(rows.length){const b=document.createElement("b");b.textContent=fmtKg(rows[0].weight_kg)+" kg × "+rows[0].reps;st.append("Last ",b," · "+agoTxt(rows[0].logged_on));}
     else if(signedIn)st.textContent="Not logged yet";
     o.card.classList.toggle("done",td>0);
     let bd=o.card.querySelector(".badge");
