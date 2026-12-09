@@ -1310,7 +1310,7 @@ function showSplash(){
   if(seen)return;
   const q=pick(QUOTES),sp=$("splash");$("spQ").textContent="“"+q[0]+"”";$("spBy").textContent="— "+q[1];sp.hidden=false;
   let done=false;const close=()=>{if(done)return;done=true;sp.classList.add("out");setTimeout(()=>{sp.hidden=true;},500);};
-  sp.addEventListener("click",close);document.addEventListener("keydown",close,{once:true});setTimeout(close,4200);
+  sp.addEventListener("click",close);document.addEventListener("keydown",close,{once:true}); /* stays until tapped */
 }
 showSplash();
 loadAll().then(()=>{if(location.hash==="#stats"&&signedIn)openStats(false);});
