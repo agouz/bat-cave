@@ -121,6 +121,8 @@ html.lock{overflow:hidden}
 .sh-steps button:active{transform:scale(.96)}
 .sh-chart{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px}
 .sh-chart[hidden]{display:none}
+.sh-chart-note{font-size:12px;color:var(--muted);margin-top:-6px;line-height:1.4}
+.sh-chart-note[hidden]{display:none}
 .sh-pb{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:4px;background:var(--accent);color:#fff;font-family:var(--mono);font-size:11px;letter-spacing:.06em;vertical-align:middle}
 .sh-hist{margin:0;padding:0;list-style:none;display:grid;gap:8px}
 .sh-day{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);display:grid;gap:6px}
@@ -461,7 +463,8 @@ function paintJump(){
     <div class="sh-msg" id="shMsg" role="status" aria-live="polite"></div>
     <button class="sh-rest" id="shRest" type="button" hidden><span id="shRestTxt"></span></button>
     <div class="sh-nav"><button type="button" id="shPrev" aria-label="Previous exercise">&#8249;</button><button type="button" id="shNext"></button></div>
-    <svg id="shChart" class="sh-chart" viewBox="0 0 300 96" hidden role="img" aria-label="Top weight per day"></svg>
+    <svg id="shChart" class="sh-chart" viewBox="0 0 300 96" hidden role="img" aria-label="Strength growth per day"></svg>
+    <div class="sh-chart-note" id="shChartNote" hidden>Strength = kg &times; (1 + reps &divide; 30), best set each day. More weight counts more than more reps.</div>
     <div class="sh-hist-h">History</div>
     <ol class="sh-hist" id="shHist"></ol>
   </div>
@@ -485,30 +488,39 @@ function groupDays(){
   shRows.forEach(r=>{if(!map.has(r.logged_on))map.set(r.logged_on,[]);map.get(r.logged_on).push(r);});
   const days=[...map.entries()].map(([date,sets])=>{
     sets.sort((x,y)=>x.created_at<y.created_at?-1:1);
-    return {date,sets,top:Math.max(...sets.map(s=>+s.weight_kg))};
+    return {date,sets,top:Math.max(...sets.map(s=>+s.weight_kg)),score:Math.max(...sets.map(s=>score(s.weight_kg,s.reps)))};
   }).sort((x,y)=>x.date<y.date?1:-1);
   return days;
 }
+/* strength score = estimated 1-rep max (Epley): kg × (1 + reps/30).
+   Both more weight and more reps raise it; weight counts more (20→25 kg at 10 reps ≈ +25%, 10→15 reps at 20 kg ≈ +12.5%). */
+function score(kg,reps){return (+kg)*(1+(+reps)/30);}
+const pct=(a,b)=>b?((a/b-1)*100):0;
+function fmtPct(v){const r=Math.round(v*10)/10;return (r>0?"+":r<0?"\u2212":"")+Math.abs(r).toFixed(Math.abs(r)<10&&r%1?1:0)+"%";}
 function renderChart(days){
   const svg=$("shChart");svg.textContent="";
   const pts=days.slice(0,30).reverse();
-  if(pts.length<2){svg.setAttribute("hidden","");return;}
-  svg.removeAttribute("hidden");
+  if(pts.length<2){svg.setAttribute("hidden","");$("shChartNote").hidden=true;return;}
+  svg.removeAttribute("hidden");$("shChartNote").hidden=false;
   const NS="http://www.w3.org/2000/svg",W=300,H=96,P=16;
-  const vals=pts.map(p=>p.top),mn=Math.min(...vals),mx=Math.max(...vals),rg=(mx-mn)||1;
+  /* plot growth (%) of each day's best strength score vs the first day shown */
+  const base=pts[0].score;pts.forEach(p=>p.g=pct(p.score,base));
+  const vals=pts.map(p=>p.g),mn=Math.min(0,...vals),mx=Math.max(0,...vals),rg=(mx-mn)||1;
   const X=i=>P+(W-2*P)*(i/(pts.length-1)),Y=v=>H-P-(H-2*P)*((v-mn)/rg);
   const mk=(n,at)=>{const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);svg.appendChild(e);return e;};
-  mk("polyline",{points:pts.map((p,i)=>X(i)+","+Y(p.top)).join(" "),fill:"none",stroke:"var(--accent)","stroke-width":2,"stroke-linejoin":"round"});
-  pts.forEach((p,i)=>mk("circle",{cx:X(i),cy:Y(p.top),r:3,fill:"var(--accent)"}));
+  mk("line",{x1:P,x2:W-P,y1:Y(0),y2:Y(0),stroke:"var(--line)","stroke-width":1,"stroke-dasharray":"3 3"});
+  mk("polyline",{points:pts.map((p,i)=>X(i)+","+Y(p.g)).join(" "),fill:"none",stroke:"var(--accent)","stroke-width":2,"stroke-linejoin":"round"});
+  pts.forEach((p,i)=>mk("circle",{cx:X(i),cy:Y(p.g),r:3,fill:"var(--accent)"}));
   const lb=(x,y,txt,an)=>{const e=mk("text",{x,y,fill:"var(--muted)","font-size":10,"text-anchor":an,"font-family":"monospace"});e.textContent=txt;};
-  lb(P,12,fmtKg(mx)+" kg","start");lb(P,H-3,fmtKg(mn)+" kg","start");
+  lb(P,12,fmtPct(mx),"start");if(mn<0)lb(P,H-3,fmtPct(mn),"start");
+  const last=pts[pts.length-1].g;lb(W-P,12,"strength "+fmtPct(last),"end");
 }
 function renderHist(){
   const days=groupDays(),ol=$("shHist");ol.textContent="";
   renderChart(days);
   if(!days.length){const li=document.createElement("li");li.className="sh-hist-h";li.textContent="No records yet.";ol.appendChild(li);return;}
-  const mx=Math.max(...days.map(d=>d.top));
-  let pbDate=null;for(let i=days.length-1;i>=0;i--){if(days[i].top===mx){pbDate=days[i].date;break;}}
+  const mx=Math.max(...days.map(d=>d.score));
+  let pbDate=null;for(let i=days.length-1;i>=0;i--){if(days[i].score===mx){pbDate=days[i].date;break;}}
   days.forEach((d,i)=>{
     const li=document.createElement("li");li.className="sh-day";
     const h=document.createElement("div");h.className="sh-dh";
@@ -516,10 +528,8 @@ function renderHist(){
     if(d.date===pbDate&&days.length>1){const pb=document.createElement("span");pb.className="sh-pb";pb.textContent="PB";ds.appendChild(pb);}
     const dl=document.createElement("span");dl.className="dl";
     const prev=days[i+1];
-    if(prev){const diff=+(d.top-prev.top).toFixed(2);
-      if(diff>0){dl.textContent="+"+fmtKg(diff);dl.classList.add("up");}
-      else if(diff<0){dl.textContent="\u2212"+fmtKg(-diff);dl.classList.add("dn");}
-      else dl.textContent="=";}
+    if(prev){const g=Math.round(pct(d.score,prev.score)*10)/10;
+      dl.textContent=g?fmtPct(g):"=";if(g>0)dl.classList.add("up");else if(g<0)dl.classList.add("dn");}
     h.append(ds,dl);li.appendChild(h);
     d.sets.forEach((s,k)=>{
       const row=document.createElement("div");row.className="sh-set";
