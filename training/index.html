@@ -98,6 +98,10 @@ html.lock{overflow:hidden}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .sh-x{position:absolute;right:8px;top:8px;width:48px;height:48px;border:none;background:none;color:var(--muted);font-size:30px;cursor:pointer;border-radius:8px}
 .sh-x:focus-visible,.sh-save:focus-visible,.sh-fields input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sh-target{display:flex;flex-wrap:wrap;gap:6px;margin-top:-6px}
+.sh-target span{font-family:var(--mono);font-size:12.5px;padding:5px 9px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+.sh-target span.main{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:500}
+.sh-hint{display:block;margin-top:4px;color:var(--accent);font-weight:500}
 .sh-ex{font-family:var(--display);font-weight:700;font-size:28px;line-height:1.05;text-transform:uppercase;padding-right:48px}
 .sh-last{font-size:14px;color:var(--muted);min-height:1.4em}
 .sh-last b{color:var(--ink);font-weight:600}
@@ -446,6 +450,7 @@ function paintJump(){
     <button class="sh-x" id="shX" aria-label="Close">&times;</button>
     <div class="sh-pos" id="shPos"></div>
     <div class="sh-ex" id="shTitle"></div>
+    <div class="sh-target" id="shTarget"></div>
     <div class="sh-last" id="shLast"></div>
     <div class="sh-fields">
       <label>Weight (kg)<input id="shW" type="number" inputmode="decimal" step="0.5" min="0" max="1000" placeholder="0"></label>
@@ -533,6 +538,20 @@ function renderLast(){
   const r=shRows.slice().sort((x,y)=>x.created_at<y.created_at?1:-1)[0];l.textContent="";
   const b=document.createElement("b");b.textContent=fmtKg(r.weight_kg)+" kg \u00D7 "+r.reps;
   l.append("Last set: ",b," on "+fmtDate(r.logged_on));
+  const rg=CUR>=0&&ORDER[CUR].key===shKey?range(ORDER[CUR].ex):null;
+  if(rg){const h=document.createElement("span");h.className="sh-hint";
+    h.textContent=r.reps>=rg.hi?"Hit the top ("+rg.hi+") \u2192 add weight, aim for "+rg.lo+"+":
+      r.reps<rg.lo?"Under "+rg.lo+" \u2192 keep this weight or go lighter":
+      "In range \u2192 aim for "+(r.reps+1)+" reps at the same weight";
+    l.append(h);}
+}
+/* rep range from the exercise's dose, e.g. "2 × 8–12" -> {lo:8,hi:12}; "12 / side" has no range */
+function range(ex){const m=/×\s*(\d+)\s*[–-]\s*(\d+)/.exec(ex.s);return m?{lo:+m[1],hi:+m[2]}:null;}
+function renderTarget(ex){
+  const t=$("shTarget");t.textContent="";
+  const sets=(/^(\d+)\s*×/.exec(ex.s)||[])[1], reps=ex.s.replace(/^\d+\s*×\s*/,"");
+  [[(sets==="2"?"2–3":sets)+" sets",0],[reps+(/side/.test(reps)?"":" reps"),1],["RIR 1–2",0],["Rest "+ex.r,0]].forEach(([txt,main])=>{
+    const sp=document.createElement("span");if(main)sp.className="main";sp.textContent=txt;t.append(sp);});
 }
 async function openSheet(name,key,opener){
   shKey=key;shOpener=opener||null;const tok=++shTok;armed=null;
@@ -623,8 +642,9 @@ function openIdx(i){
   if(i<0||i>=ORDER.length)return;
   CUR=i;const o=ORDER[i];
   const d=document.getElementById("g"+o.gi);if(!d.open)openGroup(d,false);
+  renderTarget(o.ex);
   openSheet(o.ex.name,o.key,o.card);
-  $("shPos").textContent=G[o.gi].n+" · "+(i+1)+" of "+ORDER.length+" · rest "+o.ex.r;
+  $("shPos").textContent=G[o.gi].n+" · "+(i+1)+" of "+ORDER.length;
   $("shPrev").disabled=i===0;
   const nx=$("shNext");
   if(i<ORDER.length-1){nx.disabled=false;nx.textContent="Next: "+ORDER[i+1].ex.name+" ›";}
