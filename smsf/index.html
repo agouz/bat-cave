@@ -358,6 +358,20 @@ async function loadExtra(){
   const l=await sb.from("smsf_digests").select("digest_date,week_start,headline,data").not("data","is",null).order("digest_date",{ascending:false}).limit(2);
   if(l.error)throw l.error;
   LATEST=(l.data||[])[0]||null; PREV=(l.data||[])[1]||null;
+  /* plan assumptions live in smsf_settings (owner-only), not in this public file */
+  const st=await sb.from("smsf_settings").select("value").eq("key","model").maybeSingle();
+  MODEL=(!st.error&&st.data&&st.data.value)||{};
+}
+let MODEL={};
+const atAge=()=>MODEL.target_age?" at "+MODEL.target_age:" by the end of the plan";
+const horizon=()=>MODEL.horizon_years?MODEL.horizon_years+"-year":"long-term";
+function modelNote(){
+  const m=MODEL,parts=[];
+  if(m.industry_return_pct!=null)parts.push("industry fund "+m.industry_return_pct+"% a year after fees");
+  if(m.growth_return_pct!=null)parts.push("shares and gold "+m.growth_return_pct+"%");
+  if(m.contrib_growth_pct!=null)parts.push("contributions growing "+m.contrib_growth_pct+"%");
+  if(m.target_age!=null)parts.push("property sold at "+m.target_age+(m.sale_costs_pct!=null?" with "+m.sale_costs_pct+"% costs":""));
+  return '<div class="note">Projections use the '+esc(horizon())+' model'+(parts.length?": "+esc(parts.join(", ")):"")+'. These are estimates, not advice.</div>';
 }
 function interp(p,t){
   if(!p||!p.length||t<p[0][0]||t>p[p.length-1][0])return null;
@@ -406,8 +420,8 @@ function renderHome(){
       +(on!=null?'<span>On-track path today</span><span>'+money(on)+'</span>':'')
       +(M.switch_value!=null?'<span>Roll into an industry fund today</span><span>'+money(M.switch_value)+'</span>':'')
       +(nev!=null?'<span class="dim">Industry fund if you’d never left</span><span class="dim">'+money(nev)+'</span>':'')
-      +'</div><div class="note">The on-track path is the balance the fund needs each year to finish ahead of an industry fund at 60. Property is counted at $'+Math.round((M.property||0)/1000)+'k until a new valuation.</div>'
-      +'<a class="more" href="#/trends">See the 15-year trajectory ›</a></div>';
+      +'</div><div class="note">The on-track path is the balance the fund needs each year to finish ahead of an industry fund'+esc(atAge())+'. Property is counted at $'+Math.round((M.property||0)/1000)+'k until a new valuation.</div>'
+      +'<a class="more" href="#/trends">See the '+esc(horizon())+' trajectory ›</a></div>';
     // KPIs
     const g0=(SER.plan_growth||[])[0], r12=stepAt(SER.loan_rate,now-365*DAY), dG=g0?M.breakeven_g-g0[1]:null, dR=r12!=null?M.loan_rate-r12:null;
     const kp=(l,v,d)=>'<div class="kpi"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="d">'+d+'</div></div>';
@@ -519,7 +533,7 @@ function renderTrends(){
   const el=$("v-trends"),M=(LATEST&&LATEST.data&&LATEST.data.metrics)||{};
   const NA=SER.net_assets||[],PL=SER.plan_ontrack||[],IN=SER.plan_industry||[],NV=SER.plan_never||[],g0=(SER.plan_growth||[])[0];
   const LO=SER.loan_owing||[],LR=(SER.loan_rate||[]),IM=SER.loan_interest_m||[],BE=SER.breakeven_g||[];
-  let h='<div class="card"><h3>Net assets vs the plan</h3><div class="sub">Stay on or above the green line and the SMSF should finish ahead of an industry fund at 60.'+(g0?' The plan was set on '+esc(fmt(new Date(g0[0]).toISOString().slice(0,10)))+' assuming '+g0[1].toFixed(2)+'% a year property growth.':'')+'</div>'
+  let h='<div class="card"><h3>Net assets vs the plan</h3><div class="sub">Stay on or above the green line and the SMSF should finish ahead of an industry fund'+esc(atAge())+'.'+(g0?' The plan was set on '+esc(fmt(new Date(g0[0]).toISOString().slice(0,10)))+' assuming '+g0[1].toFixed(2)+'% a year property growth.':'')+'</div>'
     +'<div class="rng">'+[["1y","1Y"],["5y","5Y"],["15y","15Y"]].map(r=>'<button data-r="'+r[0]+'" class="'+(RANGE===r[0]?"on":"")+'">'+r[1]+'</button>').join("")+'</div>'
     +'<div class="chart" id="cNet"></div>'+keys([["Actual",C.actual],["On-track path",C.plan,1],["Industry fund (switch now)",C.ind,1],["Industry fund (never left)",C.never,1]])
     +table(["Date","On-track","Industry","Never left"],PL.map((p,i)=>[new Date(p[0]).getUTCFullYear()+"",kmoney(p[1]),IN[i]?kmoney(IN[i][1]):"",NV[i]?kmoney(NV[i][1]):""]))+'</div>';
@@ -537,7 +551,7 @@ function renderTrends(){
     +'<div class="fact"><span class="fv">$2,600</span><span>more rent a year for every $50 a week rent rise</span></div>'
     +'<div class="fact"><span class="fv">$'+Math.round(M.offset_per_1k_yr)+'</span><span>interest saved a year for every $1,000 kept in the offset account</span></div>'
     +'<div class="fact"><span class="fv">$10k</span><span>higher net assets for every $10k the property is valued above $'+Math.round((M.property||0)/1000)+'k</span></div></div>';
-  h+='<div class="note">Projections use the 15-year model: industry fund 7% a year after fees, shares and gold 6.5%, contributions growing 3%, property sold at 60 with 2.5% costs. These are estimates, not advice.</div>';
+  h+=modelNote();
   el.innerHTML=h;
   el.querySelectorAll(".rng button").forEach(b=>b.addEventListener("click",()=>{RANGE=b.dataset.r;renderTrends();}));
   const tn=todayT(),firstA=NA.length?NA[0][0]:tn,x0=Math.min(firstA,tn)-35*DAY;
