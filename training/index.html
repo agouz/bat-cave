@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="2026-12-14b">
+<meta name="build" content="2026-12-14c">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0B0D10">
@@ -895,19 +895,33 @@ async function openSheet(name,key,opener){
   $("shTitle").textContent=name;$("shLast").textContent="Loading\u2026";$("shHist").textContent="";$("shChart").setAttribute("hidden","");
   $("shW").value="";$("shR").value="";setMsg("");$("shSave").disabled=true;shRows=[];
   $("sheet").hidden=false;document.documentElement.classList.add("lock");
+  /* show what we already have straight away (loaded at start, or cached on this phone), so a weak signal never blocks logging */
+  const cached=signedIn||LOG.has(key);
+  const fill=(rows,prefill)=>{
+    shRows=rows.slice();outboxGet().filter(it=>it.key===key&&!shRows.some(r=>r.id==="p"+it.cid)).forEach(it=>shRows.unshift(pendingRow(it)));
+    shRows.sort((x,y)=>x.created_at<y.created_at?1:-1);LOG.set(key,shRows);renderLast();renderHist();paintAll();
+    const last=shRows[0];if(prefill&&last&&$("shW").value===""&&$("shR").value===""){$("shW").value=fmtKg(last.weight_kg);$("shR").value=last.reps;}
+    $("shSave").disabled=false;
+  };
+  if(cached)fill((LOG.get(key)||[]).filter(r=>!r.pending),true);
   const s=await session();
   if(tok!==shTok)return;
-  if(!s){
+  if(!s&&!cached){
     $("shLast").textContent="";const m=$("shMsg");m.textContent="";m.classList.remove("err");
     m.append("Sign in through the ");const a=document.createElement("a");a.href="../";a.textContent="Bat Cave";m.append(a," to log weights.");return;
   }
-  const {data,error}=await sb.from("training_log").select("id,weight_kg,reps,logged_on,created_at").eq("exercise_key",key).order("created_at",{ascending:false}).limit(300);
-  if(tok!==shTok)return;
-  if(error){$("shLast").textContent="";setMsg("Couldn\u2019t load history: "+error.message,true);return;}
-  shRows=data||[];outboxGet().filter(it=>it.key===key).forEach(it=>shRows.unshift(pendingRow(it)));shRows.sort((x,y)=>x.created_at<y.created_at?1:-1);
-  LOG.set(key,shRows);renderLast();renderHist();paintAll();
-  const last=shRows[0];if(last){$("shW").value=fmtKg(last.weight_kg);$("shR").value=last.reps;}
-  $("shSave").disabled=false;
+  /* refresh from the server in the background, retrying through signal drops */
+  let data=null,lastErr=null;
+  for(let i=0;i<3&&s;i++){
+    let res;try{res=await sb.from("training_log").select("id,weight_kg,reps,logged_on,created_at").eq("exercise_key",key).order("created_at",{ascending:false}).limit(300);}catch(e){res={error:e};}
+    if(tok!==shTok)return;
+    if(!res.error){data=res.data||[];break;}
+    lastErr=res.error;if(!isNetErr(lastErr))break;
+    await new Promise(r=>setTimeout(r,1000*(i+1)));if(tok!==shTok)return;
+  }
+  if(data){fill(data,!cached);if(!cached)setMsg("");saveCache();}
+  else if(cached){if(!$("shMsg").textContent)setMsg("Weak signal \u2014 showing your saved history. You can still log sets.");}
+  else{fill([],false);setMsg(lastErr&&!isNetErr(lastErr)?"Couldn\u2019t load history: "+(lastErr.message||lastErr):"No signal \u2014 you can still log; history will show when you\u2019re back online.",!!(lastErr&&!isNetErr(lastErr)));}
   if(matchMedia("(pointer:fine)").matches){$("shW").focus();$("shW").select();} /* no keyboard pop-up on phones; use the steppers */
 }
 
@@ -933,15 +947,36 @@ function nextIdx(from){ /* first exercise after `from` (or from the top) that ha
   for(let j=0;j<n;j++){const i=(st+j)%n;if(!todaySets(ORDER[i].key))return i;}
   return -1;
 }
+/* last good copy of the log, kept on this phone so the app works on open with no signal */
+const CACHE_KEY="training_cache";
+function saveCache(){try{const a=[];LOG.forEach((v,k)=>v.forEach(r=>{if(!r.pending)a.push({...r,exercise_key:k});}));localStorage.setItem(CACHE_KEY,JSON.stringify(a));}catch(e){}}
+function loadCache(){try{const a=JSON.parse(localStorage.getItem(CACHE_KEY)||"null");if(!Array.isArray(a)||!a.length)return false;
+  LOG=new Map();a.forEach(r=>{if(!LOG.has(r.exercise_key))LOG.set(r.exercise_key,[]);LOG.get(r.exercise_key).push(r);});
+  LOG.forEach(v=>v.sort((x,y)=>x.created_at<y.created_at?1:-1));mergePending();signedIn=true;paintAll();return true;}catch(e){return false;}}
+let loadingAll=false;
 async function loadAll(){
-  const s=await session(); if(!s)return;
-  const {data,error}=await sb.from("training_log").select("id,exercise_key,weight_kg,reps,logged_on,created_at").order("created_at",{ascending:false}).limit(5000);
-  if(error)return;
+  if(loadingAll)return;loadingAll=true;
+  try{
+    if(!LOG.size)loadCache();
+    const s=await session(); if(!s)return;
+    let data=null;
+    for(let i=0;i<3;i++){
+      let res;try{res=await sb.from("training_log").select("id,exercise_key,weight_kg,reps,logged_on,created_at").order("created_at",{ascending:false}).limit(5000);}catch(e){res={error:e};}
+      if(!res.error){data=res.data||[];break;}
+      if(!isNetErr(res.error))return;
+      await new Promise(r=>setTimeout(r,1500*(i+1)));
+    }
+    if(!data)return;
+    applyAll(data);
+  }finally{loadingAll=false;}
+}
+function applyAll(data){
   signedIn=true;LOG=new Map();
   (data||[]).forEach(r=>{if(!LOG.has(r.exercise_key))LOG.set(r.exercise_key,[]);LOG.get(r.exercise_key).push(r);});
   mergePending();
-  paintAll();
+  paintAll();saveCache();
 }
+window.addEventListener("online",()=>setTimeout(loadAll,1500));
 function paintAll(){
   let doneEx=0,sets=0,lastDay="";
   ORDER.forEach(o=>{
