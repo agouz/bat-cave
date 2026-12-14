@@ -855,7 +855,7 @@ function renderHist(){
     h.append(ds,dl);li.appendChild(h);
     d.sets.forEach((s,k)=>{
       const row=document.createElement("div");row.className="sh-set";
-      const v=document.createElement("span");v.className="v";v.textContent="Set "+(k+1)+"  "+fmtKg(s.weight_kg)+" kg \u00D7 "+s.reps;
+      const v=document.createElement("span");v.className="v";v.textContent="Set "+(k+1)+"  "+fmtKg(s.weight_kg)+" kg \u00D7 "+s.reps+(s.pending?"  \u00B7 waiting for signal":"");
       const x=document.createElement("button");x.type="button";x.className="sh-del";x.setAttribute("aria-label","Delete this set");
       x.textContent=(armed===s.id)?"Delete?":"\u00D7";if(armed===s.id)x.classList.add("arm");
       x.addEventListener("click",()=>delSet(s.id));
@@ -900,7 +900,8 @@ async function openSheet(name,key,opener){
   const {data,error}=await sb.from("training_log").select("id,weight_kg,reps,logged_on,created_at").eq("exercise_key",key).order("created_at",{ascending:false}).limit(300);
   if(tok!==shTok)return;
   if(error){$("shLast").textContent="";setMsg("Couldn\u2019t load history: "+error.message,true);return;}
-  shRows=data||[];LOG.set(key,shRows);renderLast();renderHist();paintAll();
+  shRows=data||[];outboxGet().filter(it=>it.key===key).forEach(it=>shRows.unshift(pendingRow(it)));shRows.sort((x,y)=>x.created_at<y.created_at?1:-1);
+  LOG.set(key,shRows);renderLast();renderHist();paintAll();
   const last=shRows[0];if(last){$("shW").value=fmtKg(last.weight_kg);$("shR").value=last.reps;}
   $("shSave").disabled=false;
   if(matchMedia("(pointer:fine)").matches){$("shW").focus();$("shW").select();} /* no keyboard pop-up on phones; use the steppers */
@@ -934,6 +935,7 @@ async function loadAll(){
   if(error)return;
   signedIn=true;LOG=new Map();
   (data||[]).forEach(r=>{if(!LOG.has(r.exercise_key))LOG.set(r.exercise_key,[]);LOG.get(r.exercise_key).push(r);});
+  mergePending();
   paintAll();
 }
 function paintAll(){
@@ -1064,16 +1066,78 @@ async function saveRecord(){
   if(!isFinite(w)||w<0||w>1000){setMsg("Enter a weight in kg.",true);return;}
   if(!Number.isInteger(r)||r<1||r>200){setMsg("Enter the reps (1 or more).",true);return;}
   const tok=shTok,key=shKey;$("shSave").disabled=true;setMsg("Saving\u2026");
-  const {data,error}=await sb.from("training_log").insert({exercise_key:key,weight_kg:w,reps:r}).select("id,weight_kg,reps,logged_on,created_at").single();
+  const item={cid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),key,w,r,day:today(),at:Date.now()};
+  const res=await sendSet(item);
   if(tok!==shTok)return;
   $("shSave").disabled=false;
-  if(error){setMsg("Save failed: "+error.message,true);return;}
+  if(res.error){setMsg("Save failed: "+res.error,true);return;}
+  let data=res.row;
+  if(res.pending){outboxAdd(item);data=pendingRow(item);}
   const gain=gainOf(shRows,data);
-  shRows.unshift(data);LOG.set(key,shRows);signedIn=true;renderLast();renderHist();paintAll();setMsg("Saved.");
+  shRows.unshift(data);LOG.set(key,shRows);signedIn=true;renderLast();renderHist();paintAll();
+  setMsg(res.pending?"No signal \u2014 kept on this phone. It will upload by itself when you\u2019re back online.":res.recovered?"Saved (the connection dropped, but it got through).":"Saved.",!!res.pending);
   if(gain)celebrate(gain);
   if(CUR>=0&&ORDER[CUR].key===key)startRest(ORDER[CUR].ex.r);
 }
+/* ---------- resilient saving: a dropped connection never loses or duplicates a set ---------- */
+const OUTBOX_KEY="training_outbox";
+const isNetErr=e=>!e||!e.code||/load failed|failed to fetch|networkerror|network request|timed? ?out|abort/i.test(String(e.message||e));
+function outboxGet(){try{return JSON.parse(localStorage.getItem(OUTBOX_KEY)||"[]")||[];}catch(e){return [];}}
+function outboxSet(a){try{localStorage.setItem(OUTBOX_KEY,JSON.stringify(a));}catch(e){}}
+function outboxAdd(it){const a=outboxGet();a.push(it);outboxSet(a);}
+function pendingRow(it){return {id:"p"+it.cid,weight_kg:it.w,reps:it.r,logged_on:it.day,created_at:new Date(it.at).toISOString(),pending:true,exercise_key:it.key};}
+/* did a set we sent actually reach the database? (same exercise, kg, reps and day, created around the time we sent it) */
+async function findLanded(it){
+  const {data,error}=await sb.from("training_log").select("id,weight_kg,reps,logged_on,created_at")
+    .eq("exercise_key",it.key).eq("weight_kg",it.w).eq("reps",it.r).eq("logged_on",it.day)
+    .gte("created_at",new Date(it.at-20000).toISOString()).order("created_at",{ascending:false}).limit(1);
+  if(error)return {error};
+  return {row:(data||[])[0]||null};
+}
+async function sendSet(it){
+  let ins;
+  try{ins=await sb.from("training_log").insert({exercise_key:it.key,weight_kg:it.w,reps:it.r,logged_on:it.day}).select("id,weight_kg,reps,logged_on,created_at").single();}
+  catch(e){ins={error:e};}
+  if(!ins.error)return {row:ins.data};
+  if(!isNetErr(ins.error))return {error:ins.error.message||String(ins.error)};
+  /* network hiccup: the insert may still have landed. Check before anything else. */
+  for(let i=0;i<2;i++){
+    await new Promise(r=>setTimeout(r,1200*(i+1)));
+    let f;try{f=await findLanded(it);}catch(e){f={error:e};}
+    if(!f.error){
+      if(f.row)return {row:f.row,recovered:true};
+      try{ins=await sb.from("training_log").insert({exercise_key:it.key,weight_kg:it.w,reps:it.r,logged_on:it.day}).select("id,weight_kg,reps,logged_on,created_at").single();}catch(e){ins={error:e};}
+      if(!ins.error)return {row:ins.data,recovered:true};
+      if(!isNetErr(ins.error))return {error:ins.error.message||String(ins.error)};
+    }
+  }
+  return {pending:true};
+}
+let flushing=false;
+async function flushOutbox(){
+  const a=outboxGet();if(!a.length||flushing||!sb)return;
+  if(!(await session()))return;
+  flushing=true;let sent=0;
+  try{
+    for(const it of a){
+      let f;try{f=await findLanded(it);}catch(e){f={error:e};}
+      if(f.error)break;
+      if(!f.row){let ins;try{ins=await sb.from("training_log").insert({exercise_key:it.key,weight_kg:it.w,reps:it.r,logged_on:it.day}).select("id").single();}catch(e){ins={error:e};}
+        if(ins.error){if(isNetErr(ins.error))break;}}
+      outboxSet(outboxGet().filter(x=>x.cid!==it.cid));sent++;
+    }
+  }finally{flushing=false;}
+  if(sent){await loadAll();
+    if(!$("sheet").hidden&&shKey){shRows=(LOG.get(shKey)||[]).slice();renderLast();renderHist();setMsg(sent+" set"+(sent>1?"s":"")+" uploaded \u2713");}}
+}
+function mergePending(){
+  outboxGet().forEach(it=>{const arr=LOG.get(it.key)||[];if(!arr.some(r=>r.id==="p"+it.cid)){arr.unshift(pendingRow(it));arr.sort((x,y)=>x.created_at<y.created_at?1:-1);LOG.set(it.key,arr);}});
+}
+window.addEventListener("online",()=>setTimeout(flushOutbox,800));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)flushOutbox();});
+setInterval(()=>{if(outboxGet().length)flushOutbox();},15000);
 async function delSet(id){
+  if(typeof id==="string"&&id[0]==="p"){outboxSet(outboxGet().filter(x=>"p"+x.cid!==id));shRows=shRows.filter(r=>r.id!==id);LOG.set(shKey,shRows);armed=null;renderLast();renderHist();paintAll();setMsg("Removed.");return;}
   if(armed!==id){armed=id;clearTimeout(armTimer);armTimer=setTimeout(()=>{armed=null;renderHist();},3000);renderHist();return;}
   clearTimeout(armTimer);armed=null;const tok=shTok;setMsg("Deleting\u2026");
   const {error}=await sb.from("training_log").delete().eq("id",id);
@@ -1313,7 +1377,7 @@ function showSplash(){
   sp.addEventListener("click",close);document.addEventListener("keydown",close,{once:true}); /* stays until tapped */
 }
 showSplash();
-loadAll().then(()=>{if(location.hash==="#stats"&&signedIn)openStats(false);});
+loadAll().then(()=>{if(location.hash==="#stats"&&signedIn)openStats(false);flushOutbox();});
 </script>
 </body>
 </html>
