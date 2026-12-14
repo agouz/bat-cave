@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="2026-12-14c">
+<meta name="build" content="2026-12-14d">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0B0D10">
@@ -459,6 +459,15 @@ html.stlock{overflow:hidden}
 #updBar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:120;min-height:48px;padding:0 20px;border:none;border-radius:999px;
   background:linear-gradient(110deg,var(--win),#3DDBD9);color:#0B0D10;font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.06em;text-transform:uppercase;
   box-shadow:0 12px 30px -8px rgba(184,255,59,.7);cursor:pointer;animation:rise .4s both;white-space:nowrap}
+.badge.sk{background:#FFB443;color:#0B0D10;box-shadow:0 0 14px rgba(255,180,67,.55)}
+.cards .card.skipped{border-color:rgba(255,180,67,.55);opacity:.72}
+.cards .card.skipped .fig{filter:grayscale(.6)}
+.gskip{margin:2px 0 12px}
+.gskip:empty{display:none}
+.gskip-b,.sh-skip{width:100%;min-height:44px;border-radius:12px;border:1px dashed rgba(255,180,67,.55);background:rgba(255,180,67,.07);color:#FFC46B;cursor:pointer;
+  font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase}
+.gskip-b.on,.sh-skip.on{border-style:solid;background:rgba(255,180,67,.16)}
+.sh-skip[hidden]{display:none}
 /* chart animation */
 .ch-line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s cubic-bezier(.6,0,.2,1) .15s forwards;filter:drop-shadow(0 0 4px rgba(255,106,43,.7))}
 @keyframes draw{to{stroke-dashoffset:0}}
@@ -658,7 +667,7 @@ const ORDER=[]; /* every exercise in session order: {ex,gi,key,card} */
 G.forEach((g,gi)=>{
   const d=document.createElement("details");d.className="group";d.id="g"+gi;
   const sets=g.ex.length*2+"–"+g.ex.length*3;
-  d.innerHTML=`<summary><span class="num">${gi+1}</span><span style="min-width:0"><div class="gname">${g.n}</div><div class="gsub">${g.sub}</div></span><span class="gmeta"><span class="gt" data-g="${gi}"></span>${g.ex.length} ex · ${sets} <span class="lbl">sets</span><span class="chev" aria-hidden="true">›</span></span></summary><div class="panel"><div class="cards"></div></div>`;
+  d.innerHTML=`<summary><span class="num">${gi+1}</span><span style="min-width:0"><div class="gname">${g.n}</div><div class="gsub">${g.sub}</div></span><span class="gmeta"><span class="gt" data-g="${gi}"></span>${g.ex.length} ex · ${sets} <span class="lbl">sets</span><span class="chev" aria-hidden="true">›</span></span></summary><div class="panel"><div class="gskip" data-g="${gi}"></div><div class="cards"></div></div>`;
   const cards=d.querySelector(".cards");
   g.ex.forEach(ex=>{
     const idx=ORDER.length;
@@ -768,6 +777,7 @@ function paintJump(){
     <button class="sh-save" id="shSave">Save set</button>
     <div class="sh-msg" id="shMsg" role="status" aria-live="polite"></div>
     <button class="sh-rest" id="shRest" type="button" hidden><span id="shRestTxt"></span></button>
+    <button class="sh-skip" id="shSkip" type="button" hidden></button>
     <div class="sh-nav"><button type="button" id="shPrev" aria-label="Previous exercise">&#8249;</button><button type="button" id="shAll" aria-label="All exercises"><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="2"/><rect x="11" y="2" width="7" height="7" rx="2"/><rect x="2" y="11" width="7" height="7" rx="2"/><rect x="11" y="11" width="7" height="7" rx="2"/></svg></button><button type="button" id="shNext"></button></div>
     <div class="pick" id="shPick" hidden role="dialog" aria-label="Jump to exercise"></div>
     <svg id="shChart" class="sh-chart" viewBox="0 0 300 96" hidden role="img" aria-label="Strength growth per day"></svg>
@@ -942,9 +952,50 @@ function shortDate(d){
   return new Date(Date.UTC(p[0],p[1]-1,p[2])).toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
 }
 function todaySets(k){const t=today();return (LOG.get(k)||[]).filter(r=>r.logged_on===t).length;}
+/* ---------- skips: an exercise (or whole group) skipped today counts as done for the day ---------- */
+let SKIPS=new Set(); /* "exercise_key|YYYY-MM-DD" */
+const skippedToday=k=>SKIPS.has(k+"|"+today());
+const isDone=k=>todaySets(k)>0||skippedToday(k);
+const SKIP_OUT="training_skip_outbox";
+function skipOutGet(){try{return JSON.parse(localStorage.getItem(SKIP_OUT)||"[]")||[];}catch(e){return [];}}
+function skipOutSet(a){try{localStorage.setItem(SKIP_OUT,JSON.stringify(a));}catch(e){}}
+function saveSkipCache(){try{localStorage.setItem("training_skip_cache",JSON.stringify([...SKIPS]));}catch(e){}}
+function loadSkipCache(){try{const a=JSON.parse(localStorage.getItem("training_skip_cache")||"[]");if(Array.isArray(a))SKIPS=new Set(a);}catch(e){}
+  skipOutGet().forEach(op=>{const id=op.key+"|"+op.day;if(op.on)SKIPS.add(id);else SKIPS.delete(id);});}
+async function skipSend(op){
+  let res;
+  try{res=op.on?await sb.from("training_skips").upsert({exercise_key:op.key,skipped_on:op.day},{onConflict:"exercise_key,skipped_on",ignoreDuplicates:true})
+                :await sb.from("training_skips").delete().eq("exercise_key",op.key).eq("skipped_on",op.day);}catch(e){res={error:e};}
+  return res.error?(isNetErr(res.error)?"net":"err"):"ok";
+}
+async function setSkip(keys,on){
+  const day=today(),ops=keys.map(key=>({key,day,on}));
+  ops.forEach(op=>{const id=op.key+"|"+day;if(on)SKIPS.add(id);else SKIPS.delete(id);});
+  saveSkipCache();paintAll();if(!$("sheet").hidden)paintSkipBtn();
+  let queued=0;
+  for(const op of ops){const r=await skipSend(op);if(r==="net"){skipOutSet(skipOutGet().filter(x=>!(x.key===op.key&&x.day===op.day)).concat([op]));queued++;}}
+  if(queued&&!$("sheet").hidden)setMsg("No signal \u2014 skip kept on this phone, it will sync by itself.");
+}
+async function flushSkips(){
+  const a=skipOutGet();if(!a.length)return;
+  for(const op of a){const r=await skipSend(op);if(r==="net")break;skipOutSet(skipOutGet().filter(x=>!(x.key===op.key&&x.day===op.day&&x.on===op.on)));}
+}
+async function loadSkips(){
+  const since=new Date(Date.now()-120*864e5).toISOString().slice(0,10);
+  let res;try{res=await sb.from("training_skips").select("exercise_key,skipped_on").gte("skipped_on",since);}catch(e){res={error:e};}
+  if(res.error)return;
+  SKIPS=new Set((res.data||[]).map(r=>r.exercise_key+"|"+r.skipped_on));
+  skipOutGet().forEach(op=>{const id=op.key+"|"+op.day;if(op.on)SKIPS.add(id);else SKIPS.delete(id);});
+  saveSkipCache();paintAll();
+}
+function paintSkipBtn(){
+  const b=$("shSkip");if(!b)return;if(CUR<0){b.hidden=true;return;}
+  const k=ORDER[CUR].key,sk=skippedToday(k);b.hidden=!signedIn;
+  b.classList.toggle("on",sk);b.textContent=sk?"\u21B6 Skipped today \u2014 tap to undo":"\u2938 Skip this exercise today";
+}
 function nextIdx(from){ /* first exercise after `from` (or from the top) that has no set today */
   const n=ORDER.length, st=from==null?0:from+1;
-  for(let j=0;j<n;j++){const i=(st+j)%n;if(!todaySets(ORDER[i].key))return i;}
+  for(let j=0;j<n;j++){const i=(st+j)%n;if(!isDone(ORDER[i].key))return i;}
   return -1;
 }
 /* last good copy of the log, kept on this phone so the app works on open with no signal */
@@ -957,7 +1008,7 @@ let loadingAll=false;
 async function loadAll(){
   if(loadingAll)return;loadingAll=true;
   try{
-    if(!LOG.size)loadCache();
+    if(!LOG.size){loadSkipCache();loadCache();}
     const s=await session(); if(!s)return;
     let data=null;
     for(let i=0;i<3;i++){
@@ -967,7 +1018,7 @@ async function loadAll(){
       await new Promise(r=>setTimeout(r,1500*(i+1)));
     }
     if(!data)return;
-    applyAll(data);
+    applyAll(data);loadSkips();
   }finally{loadingAll=false;}
 }
 function applyAll(data){
@@ -978,20 +1029,27 @@ function applyAll(data){
 }
 window.addEventListener("online",()=>setTimeout(loadAll,1500));
 function paintAll(){
-  let doneEx=0,sets=0,lastDay="";
+  let doneEx=0,sets=0,lastDay="",skipped=0;
   ORDER.forEach(o=>{
-    const rows=LOG.get(o.key)||[], td=todaySets(o.key);
-    sets+=td; if(td)doneEx++; if(rows[0]&&rows[0].logged_on>lastDay)lastDay=rows[0].logged_on;
+    const rows=LOG.get(o.key)||[], td=todaySets(o.key), sk=!td&&skippedToday(o.key);
+    sets+=td; if(td||sk)doneEx++; if(sk)skipped++; if(rows[0]&&rows[0].logged_on>lastDay)lastDay=rows[0].logged_on;
+    o.card.classList.toggle("skipped",sk);
     const st=o.card.querySelector(".stat");st.textContent="";
     if(rows.length){const b=document.createElement("b");b.textContent=fmtKg(rows[0].weight_kg)+" kg × "+rows[0].reps;st.append("Last ",b," · "+agoTxt(rows[0].logged_on));}
     else if(signedIn)st.textContent="Not logged yet";
     o.card.classList.toggle("done",td>0);
     let bd=o.card.querySelector(".badge");
-    if(td){if(!bd){bd=document.createElement("span");bd.className="badge";o.card.querySelector(".fig").appendChild(bd);}bd.textContent="✓ "+td+" set"+(td>1?"s":"");}
+    if(td||sk){if(!bd){bd=document.createElement("span");bd.className="badge";o.card.querySelector(".fig").appendChild(bd);}
+      bd.textContent=td?"✓ "+td+" set"+(td>1?"s":""):"\u2938 Skipped today";bd.classList.toggle("sk",sk);}
     else if(bd)bd.remove();
   });
   G.forEach((g,gi)=>{
-    const items=ORDER.filter(o=>o.gi===gi), d=items.filter(o=>todaySets(o.key)).length, all=d===items.length;
+    const items=ORDER.filter(o=>o.gi===gi), d=items.filter(o=>isDone(o.key)).length, all=d===items.length;
+    const gk=document.querySelector('.gskip[data-g="'+gi+'"]');
+    if(gk){gk.textContent="";if(signedIn){const allSk=items.every(o=>skippedToday(o.key)),left=items.filter(o=>!isDone(o.key));
+      if(allSk||left.length){const b=document.createElement("button");b.type="button";b.className="gskip-b"+(allSk?" on":"");
+        b.textContent=allSk?"\u21B6 "+g.n+" skipped today \u2014 tap to undo":"\u2938 Skip "+(left.length===items.length?"all of "+g.n:"the rest of "+g.n)+" today";
+        b.onclick=()=>allSk?setSkip(items.map(o=>o.key),false):setSkip(left.map(o=>o.key),true);gk.appendChild(b);}}}
     document.querySelector('.gt[data-g="'+gi+'"]').textContent=d?(all?"✓ · ":d+"/"+items.length+" · "):"";
     const chip=JUMP.querySelector('.jc[data-i="'+(gi+1)+'"]');
     chip.querySelector(".p").textContent=d?(all?"✓":d+"/"+items.length):"";chip.classList.toggle("done",all);
@@ -1005,7 +1063,7 @@ function paintAll(){
     $("tdTxt").textContent=lastDay?"Last session "+shortDate(lastDay):"";
   }else{
     $("tdTitle").textContent=doneEx===total?"Session complete":"Today";
-    $("tdTxt").textContent=doneEx+" of "+total+" exercises · "+sets+" set"+(sets===1?"":"s");
+    $("tdTxt").textContent=doneEx+" of "+total+" done · "+sets+" set"+(sets===1?"":"s")+(skipped?" · "+skipped+" skipped":"");
   }
   if(n<0){go.hidden=true;return;}
   go.hidden=false;go.textContent="";
@@ -1022,7 +1080,7 @@ function openIdx(i){
   CUR=i;const o=ORDER[i];
   const d=document.getElementById("g"+o.gi);if(!d.open)openGroup(d,false);
   renderTarget(o.ex);
-  openSheet(o.ex.name,o.key,o.card);
+  openSheet(o.ex.name,o.key,o.card);paintSkipBtn();
   $("shPos").textContent=(i+1)+" of "+ORDER.length+" \u00B7 jump \u25BE";
   $("shMus").textContent=G[o.gi].n+" \u00B7 "+o.ex.t;
   const fg=$("shFig");fg.textContent="";fg.appendChild(figure(o.ex));
@@ -1033,6 +1091,9 @@ function openIdx(i){
   tickRest();
 }
 $("shPrev").addEventListener("click",()=>openIdx(CUR-1));
+$("shSkip").addEventListener("click",()=>{if(CUR<0)return;const k=ORDER[CUR].key,was=skippedToday(k);setSkip([k],!was);
+  if(!was){setMsg("Skipped for today. Look after that body \u2014 it still counts as done.");const n=nextIdx(CUR);if(n>=0&&n!==CUR)setTimeout(()=>{if(!$("sheet").hidden&&ORDER[CUR].key===k)openIdx(n);},900);}
+  else setMsg("Skip undone.");});
 $("shFig").addEventListener("click",()=>$("shHead").classList.toggle("big"));
 
 /* jump-to picker: every exercise as a mini diagram, grouped by muscle, current ringed, done ticked */
@@ -1056,8 +1117,8 @@ function buildPick(){
 }
 function openPick(){
   buildPick();const p=$("shPick");
-  p.querySelectorAll(".pk").forEach(b=>{const i=+b.dataset.i;b.classList.toggle("cur",i===CUR);b.classList.toggle("done",todaySets(ORDER[i].key)>0);});
-  p.querySelectorAll(".pick-g").forEach(l=>{const gi=+l.dataset.g,items=ORDER.filter(o=>o.gi===gi),d=items.filter(o=>todaySets(o.key)).length;
+  p.querySelectorAll(".pk").forEach(b=>{const i=+b.dataset.i;b.classList.toggle("cur",i===CUR);b.classList.toggle("done",isDone(ORDER[i].key));});
+  p.querySelectorAll(".pick-g").forEach(l=>{const gi=+l.dataset.g,items=ORDER.filter(o=>o.gi===gi),d=items.filter(o=>isDone(o.key)).length;
     l.lastChild.textContent=d?(d===items.length?"\u2713":d+"/"+items.length):"";});
   SHCARD.scrollTop=0;SHCARD.classList.add("picking");p.hidden=false;p.scrollTop=0;
   const cur=p.querySelector(".pk.cur");if(cur)cur.scrollIntoView({block:"center"});
@@ -1154,6 +1215,7 @@ async function sendSet(it){
 }
 let flushing=false;
 async function flushOutbox(){
+  if(skipOutGet().length&&sb&&(await session()))await flushSkips();
   const a=outboxGet();if(!a.length||flushing||!sb)return;
   if(!(await session()))return;
   flushing=true;let sent=0;
