@@ -511,11 +511,15 @@
 .rp-perday{margin:-2px 0 4px;font-size:13px;color:rgba(242,232,208,.7)}
 .rp-perday b{color:var(--amber);font-family:'Fira Code',monospace;font-weight:500}
 .rp-cb{display:grid;gap:7px;margin:14px 0 4px}
-.rp-cb .r{display:grid;grid-template-columns:26px 1fr 64px;gap:8px;align-items:center;min-height:26px;cursor:pointer}
+.rp-cb .r{display:grid;grid-template-columns:26px 1fr 84px;gap:8px;align-items:center;min-height:26px;cursor:pointer}
 .rp-cb .f{font-size:18px}
 .rp-cb .t{height:9px;background:rgba(255,255,255,.05)}
 .rp-cb .t i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8a6a22,#F7D98B);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
-.rp-cb .v{font-family:'Fira Code',monospace;font-size:11px;color:var(--parchment-dim);text-align:right}
+.rp-cb .v{font-family:'Fira Code',monospace;font-size:11px;color:var(--parchment-dim);text-align:right;line-height:1.25}
+.rp-cb .nb{margin:6px 0 0;font-size:11.5px;line-height:1.4;color:var(--parchment-dim)}
+.rp-cb .v small{display:block;font-size:9.5px;color:var(--jade)}
+.rp-cb .h{display:grid;grid-template-columns:26px 1fr 84px;gap:8px;font-family:'Fira Code',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--parchment-dim)}
+.rp-cb .h span:last-child{text-align:right}
 .rp-done{display:flex;align-items:center;gap:14px;padding:18px 16px;margin:0 16px;cursor:pointer;background:linear-gradient(120deg,rgba(212,168,71,.18),rgba(15,28,40,.9));border:1px solid rgba(212,168,71,.4)}
 .rp-done span{font-size:34px}
 .rp-done b{display:block;font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:24px;color:var(--amber)}
@@ -2778,9 +2782,11 @@ function rpCountryBars(spend, countries){
   const rows = countries.map(function(c){ return [c, spend.byCountry[c]||0]; }).filter(function(r){ return r[1] > 0; });
   if(!rows.length) return '';
   const max = Math.max.apply(null, rows.map(function(r){ return r[1]; }));
-  return '<div class="rp-cb">' + rows.map(function(r){
-    return '<div class="r" onclick="rpJump(\''+escHtml(r[0])+'\')"><span class="f">'+(RP_FLAG[r[0]]||'')+'</span><span class="t"><i data-w="'+(r[1]/max*100).toFixed(1)+'"></i></span><span class="v">'+fmtAud(r[1])+'</span></div>';
-  }).join('') + '</div>';
+  const nn = rpNights();
+  const per = function(c, v){ const n = DATA.filter(function(d){ return d.country===c; }).reduce(function(t,d){ return t + (nn[d.id]||0); }, 0); return n ? fmtAud(v/n)+'/night' : ''; };
+  return '<div class="rp-cb"><div class="h"><span></span><span>total</span><span>per night</span></div>' + rows.map(function(r){
+    return '<div class="r" onclick="rpLedgerFor(\''+escHtml(r[0])+'\')"><span class="f">'+(RP_FLAG[r[0]]||'')+'</span><span class="t"><i data-w="'+(r[1]/max*100).toFixed(1)+'"></i></span><span class="v">'+fmtAud(r[1])+'<small>'+per(r[0], r[1])+'</small></span></div>';
+  }).join('') + '<p class="nb">Costs count where they were logged, so a big flight can sit in the country it was booked from.</p></div>';
 }
 const RP_KITS = {
   ARG:{f:'stripes', a:'#75AADB', b:'#ffffff', n:'10', nc:'#1d2b55'},
