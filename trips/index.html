@@ -485,8 +485,10 @@
 .rp-map.done .trail2{opacity:1}
 .rp-map .dot{fill:#fff;stroke:var(--amber);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center}
 .rp-map .dot.on{opacity:1;animation:rpPop .45s cubic-bezier(.3,1.6,.5,1) both}
+.rp-map .hit{fill:transparent;cursor:pointer}
 .rp-map .plane{font-size:16px;opacity:0}
 .rp-map-cap{position:absolute;left:16px;right:16px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.rp-map-cap b small{font-family:'Fira Code',monospace;font-style:normal;font-weight:400;font-size:10px;color:var(--parchment-dim);margin-left:6px}
 .rp-map-cap b{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:22px;color:var(--parchment);text-shadow:0 2px 10px #000}
 .rp-map-cap span{font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.14em;color:var(--amber);text-transform:uppercase;text-align:right}
 .rp-map .replay{position:absolute;right:12px;top:12px;min-height:36px;padding:0 12px;background:rgba(8,16,26,.7);border:1px solid rgba(212,168,71,.4);color:var(--amber);font:600 12px 'Figtree',sans-serif;cursor:pointer}
@@ -2518,7 +2520,7 @@ function renderReport(){
     + '</section>';
 
   html = html.replace('<section class="rp-hero">', '<section class="rp-hero" id="rp-top"><canvas class="rp-spark" id="rpSpark"></canvas>');
-  html += '<section class="rp-map" id="rpMap"><svg id="rpMapSvg"></svg><button class="replay" onclick="rpReplay()">↻ Replay</button><div class="rp-map-cap"><b>The route</b><span id="rpMapCap"></span></div></section>';
+  html += '<section class="rp-map" id="rpMap"><svg id="rpMapSvg"></svg><button class="replay" onclick="rpReplay()">↻ Replay</button><div class="rp-map-cap"><b>The route <small>tap a dot</small></b><span id="rpMapCap"></span></div></section>';
 
   // By the numbers
   const stats = rpRows('stat');
@@ -2696,12 +2698,12 @@ async function rpDrawMap(){
   const feats = topojson.feature(world, world.objects.countries).features;
   // route points in trip order
   const pts = [];
-  const add = function(lng, lat, name){ const L = pts[pts.length-1]; if(L && Math.abs(L[0]-lng)<.05 && Math.abs(L[1]-lat)<.05) return; pts.push([+lng, +lat, name]); };
+  const add = function(lng, lat, name, id){ const L = pts[pts.length-1]; if(L && Math.abs(L[0]-lng)<.05 && Math.abs(L[1]-lat)<.05) return; pts.push([+lng, +lat, name, id]); };
   const live = DATA.filter(function(d){ return !rpIsDropped(d) && !rpIsTransit(d) && !rpIsEncore(d); });
   live.forEach(function(d){
-    if(d.lat != null && d.lng != null){ add(d.lng, d.lat, d.loc); return; }
+    if(d.lat != null && d.lng != null){ add(d.lng, d.lat, d.loc, d.id); return; }
     const l = String(d.loc||'').toLowerCase();
-    Object.keys(RP_GEO).forEach(function(k){ if(l.indexOf(k)>=0) add(RP_GEO[k][0], RP_GEO[k][1], k); });
+    Object.keys(RP_GEO).forEach(function(k){ if(l.indexOf(k)>=0) add(RP_GEO[k][0], RP_GEO[k][1], k, d.id); });
   });
   const tail = [];
   if(DATA.some(rpIsEncore)){ tail.push(pts[pts.length-1], [RP_GEO['santiago'][0],RP_GEO['santiago'][1],'santiago'], [RP_GEO['buenos aires'][0],RP_GEO['buenos aires'][1],'buenos aires'], [RP_GEO['santiago'][0],RP_GEO['santiago'][1],'santiago']); }
@@ -2720,6 +2722,10 @@ async function rpDrawMap(){
   const trail2 = tail.length ? svg.append('path').attr('class','trail2').attr('d', line(tail)) : null;
   const dots = svg.append('g').selectAll('circle').data(pts).join('circle').attr('class','dot').attr('r',3.6)
     .attr('cx', function(p){ return proj([p[0],p[1]])[0]; }).attr('cy', function(p){ return proj([p[0],p[1]])[1]; });
+  svg.append('g').selectAll('circle').data(pts).join('circle').attr('class','hit').attr('r',13)
+    .attr('cx', function(p){ return proj([p[0],p[1]])[0]; }).attr('cy', function(p){ return proj([p[0],p[1]])[1]; })
+    .on('click', function(ev, p){ if(p[3] != null) rpOpenLeg(p[3]); })
+    .append('title').text(function(p){ return rpCleanLoc(p[2]); });
   const cap = document.getElementById('rpMapCap');
   if(cap) cap.textContent = 'every stop, in order' + (tail.length ? ' · encore dashed' : '');
   wrap._play = function(){
