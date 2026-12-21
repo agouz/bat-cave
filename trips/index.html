@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
 <link rel="manifest" href="manifest.json" />
-<title>Gotham Itinerary</title>
+<title>Americas 2026 · Trip report</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,300;1,9..144,700&family=Figtree:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -672,6 +672,14 @@
 #rpSheet .ph{height:84px;margin:0 -18px -20px;background-size:cover;background-position:center;-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent);mask-image:linear-gradient(180deg,#000 30%,transparent);opacity:.75}
 #rpSheet .ph.night{background:radial-gradient(ellipse at 30% 0%,#1d2b55,#0b1226 60%)}
 #rpSheet .grab{position:relative}
+
+#rpMenu .rp-q{margin:0 0 10px}
+.rp-sr{display:grid;gap:4px;margin:0 0 14px;max-height:46vh;overflow:auto}
+.rp-sr button{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start;text-align:left;padding:8px 10px;min-height:44px;background:var(--ink-2);border:1px solid var(--hairline);color:var(--parchment);cursor:pointer;font:500 13px 'Figtree',sans-serif}
+.rp-sr b{display:block;font-weight:600;font-size:13.5px}
+.rp-sr small{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:rgba(242,232,208,.6)}
+.rp-sr mark{background:rgba(212,168,71,.35);color:#fff;padding:0 1px}
+.rp-sr .more{font-size:12px;color:var(--parchment-dim);padding:6px 2px}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
@@ -2428,7 +2436,7 @@ authClient.auth.onAuthStateChange(function(event, session){
 function showLoadingOverlay(){
   const ov=document.getElementById('loadingOverlay');
   ov.classList.add('on');
-  const EMOJIS=['🇺🇸','🇲🇽','🇬🇹','🇵🇪','🇧🇴','🇦🇷','🇧🇷','✈️','🌎','🗺️','🏔️','🌴','🌊','🎒','📸','🦜','🦋','⛵','🚂','🏖️'];
+  const EMOJIS=['🇺🇸','🇲🇽','🇬🇹','🇵🇪','🇧🇴','🇨🇱','🇦🇷','🇺🇾','🇧🇷','✈️','🌎','🗺️','🏔️','🌴','🌊','🎒','📸','🦜','🦋','⛵','🚂','🏖️'];
   const frag=document.createDocumentFragment();
   for(let i=0;i<28;i++){
     const el=document.createElement('span');
@@ -3067,10 +3075,42 @@ const RP_SECTIONS = [['rp-top','✨','Top'],['rpMap','🗺️','The route'],['rp
 function rpOpenMenu(){
   let m = document.getElementById('rpMenu');
   if(!m){ m = document.createElement('div'); m.id = 'rpMenu'; document.body.appendChild(m); }
-  m.innerHTML = '<div class="bg" onclick="rpCloseMenu()"></div><div class="card"><div class="k">Jump to</div><div class="g">'
+  m.innerHTML = '<div class="bg" onclick="rpCloseMenu()"></div><div class="card"><input class="rp-q" type="search" placeholder="Search the whole trip…" oninput="rpSearch(this.value)"><div id="rpSr"></div><div class="k">Jump to</div><div class="g">'
     + RP_SECTIONS.filter(function(x){ return document.getElementById(x[0]); }).map(function(x){ return '<button onclick="rpGo(\''+x[0]+'\')"><span>'+x[1]+'</span>'+x[2]+'</button>'; }).join('')
     + '</div><a class="rp-back" href="https://agouz.github.io/bat-cave/">‹ Back to the Bat Cave</a></div>';
   m.classList.add('on');
+}
+function rpSearch(q){
+  const out = document.getElementById('rpSr'); if(!out) return;
+  q = String(q||'').trim().toLowerCase();
+  if(q.length < 2){ out.innerHTML = ''; return; }
+  const E = escHtml, res = [];
+  const snip = function(t){ t = String(t||''); const i = t.toLowerCase().indexOf(q); if(i<0) return E(t.slice(0,90)); const a = Math.max(0,i-40); return (a?'…':'')+E(t.slice(a,i))+'<mark>'+E(t.slice(i,i+q.length))+'</mark>'+E(t.slice(i+q.length,i+q.length+60))+'…'; };
+  DATA.forEach(function(d){
+    const hay = [d.loc,d.plan,d.notes,d.booking].join(' \n ');
+    if(hay.toLowerCase().indexOf(q)>=0) res.push({i:'📍', t:rpCleanLoc(d.loc)+' · '+d.country, s:snip(hay), on:'rpCloseMenu();rpOpenLeg('+d.id+')'});
+    (d.bookings||[]).forEach(function(b){
+      const h = [b.title,b.provider,b.note,b.cat].join(' · ');
+      if(h.toLowerCase().indexOf(q)>=0) res.push({i:'🧾', t:(b.title||'')+(b.cost?' · '+b.cost:''), s:snip(h), on:'rpCloseMenu();rpOpenLeg('+d.id+')'});
+    });
+  });
+  (GENERAL_COSTS||[]).forEach(function(b){
+    const h = [b.title,b.provider,b.note,b.cat].join(' · ');
+    if(h.toLowerCase().indexOf(q)>=0) res.push({i:'🧾', t:(b.title||'')+(b.cost?' · '+b.cost:''), s:snip(h), on:"RP_LEDGER.q='"+E(String(b.title||'').replace(/'/g,''))+"';RP_LEDGER.c='All';RP_LEDGER.t='All';rpRenderLedger();rpGo('rp-money')"});
+  });
+  (LESSONS||[]).forEach(function(l){
+    const h = [l.title,l.lesson,l.evidence].join(' · ');
+    if(h.toLowerCase().indexOf(q)>=0) res.push({i:'💡', t:l.title, s:snip(h), on:"rpLessonCat('All');rpGo('rpLessons')"});
+  });
+  ((typeof INFO!=='undefined' && INFO)||[]).forEach(function(r){
+    const h = [r.label,r.val,r.section].join(' · ');
+    if(h.toLowerCase().indexOf(q)>=0) res.push({i:'🛂', t:r.label, s:snip(h), on:"rpGo('rp-paper')"});
+  });
+  REPORT.forEach(function(r){
+    const h = [r.title,r.body].join(' · ');
+    if(r.kind!=='stat' && r.kind!=='note' && h.toLowerCase().indexOf(q)>=0) res.push({i:'✨', t:r.title, s:snip(h), on:"rpCloseMenu();"+(r.country && document.getElementById('rp-'+r.country) ? "rpJump('"+E(r.country)+"')" : "rpTop()")});
+  });
+  out.innerHTML = res.length ? '<div class="rp-sr">'+res.slice(0,40).map(function(r){ return '<button onclick="'+r.on+'"><span>'+r.i+'</span><div><b>'+E(r.t)+'</b><small>'+r.s+'</small></div></button>'; }).join('')+(res.length>40?'<div class="more">+'+(res.length-40)+' more — refine the search</div>':'')+'</div>' : '<div class="rp-sr"><div class="more">Nothing found.</div></div>';
 }
 function rpCloseMenu(){ const m = document.getElementById('rpMenu'); if(m) m.classList.remove('on'); }
 function rpEnsureFab(){
