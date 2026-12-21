@@ -734,6 +734,12 @@
 body.mh .rpm,body.mh :is(.rp-spend .tot b,.rp-perday b,.rp-cb .v,.rp-top5 em,.rp-catf em,.rp-lg .v,.rp-lg-sum b,.rp-it .n,.rp-spent b,.rp-bp .kv.cost p,.rp-fl em,.rp-tag.money,.rp-sub .money){filter:blur(7px);opacity:.75;cursor:pointer;-webkit-user-select:none;user-select:none;transition:filter .3s,opacity .3s}
 .rpm,.rp-spend .tot b{transition:filter .3s,opacity .3s}
 .rp-eye{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;margin:0 0 10px;background:rgba(212,168,71,.08);border:1px dashed rgba(212,168,71,.4);color:var(--amber);font:600 12.5px 'Figtree',sans-serif;cursor:pointer}
+
+.rp-mem{margin:14px 16px 0;padding:14px 16px;background:linear-gradient(120deg,rgba(242,232,208,.07),rgba(8,16,26,.6));border-left:3px solid var(--acc,#D4A847)}
+.rp-mem .k{font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin-bottom:8px}
+.rp-mem blockquote{margin:0 0 10px;font-family:'Fraunces',serif;font-style:italic;font-size:16px;line-height:1.5;color:var(--parchment)}
+.rp-mem blockquote:last-child{margin-bottom:0}
+.rp-mem cite{display:block;margin-top:4px;font-family:'Figtree',sans-serif;font-style:normal;font-size:12px;color:var(--parchment-dim)}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
@@ -2525,9 +2531,19 @@ let RP_LESSON_CAT = 'Personal';
 let RP_SHOW_ALL = {};
 let RP_LS_OPEN = {};
 
+let RP_MEMS = [];
 async function loadReport(){
   try{ REPORT = await sb('trip_report?select=*&order=sort_order.asc,id.asc') || []; }
   catch(e){ REPORT = []; }
+  // the owner's own memories from the Travel Map (travel_visits.memories) for this trip
+  try{
+    const t = await sb('travel_trips?select=id&source=eq.' + encodeURIComponent('Americas Trip app'));
+    if(t && t[0]) RP_MEMS = (await sb('travel_visits?select=country,city,memories&trip_id=eq.' + t[0].id + '&memories=not.is.null')) || [];
+  }catch(e){ RP_MEMS = []; }
+}
+function rpMemsFor(c){
+  const names = [c, (COUNTRY_META[c] && COUNTRY_META[c].name) || c, c==='USA' ? 'United States of America' : c].map(function(x){ return String(x).toLowerCase(); });
+  return RP_MEMS.filter(function(m){ return m.memories && String(m.memories).trim() && names.indexOf(String(m.country||'').toLowerCase()) >= 0; });
 }
 function rpRows(kind, country){
   return REPORT.filter(function(r){ return r.kind===kind && (country===undefined || r.country===country); });
@@ -2964,6 +2980,7 @@ function rpChapterHtml(ch, i, spend){
       + (hls.length > 4 ? '<button class="rp-more" onclick="rpToggleMore(\''+E(c)+'\')">'+(showAll ? 'Show fewer' : 'All '+hls.length+' highlights')+'</button>' : '')
       + (cls.length ? '<button class="rp-lsb'+(RP_LS_OPEN[c]?' on':'')+'" onclick="rpToggleLs(\''+E(c)+'\')">💡 '+cls.length+' lesson'+(cls.length===1?'':'s')+' learned here <i>'+(RP_LS_OPEN[c]?'▴':'▾')+'</i></button>'
           + (RP_LS_OPEN[c] ? '<div class="rp-ls rp-lsin">'+cls.map(function(l){ return '<div class="l"><b>'+E(l.title)+'</b><p>'+E(l.lesson)+'</p>'+(l.evidence ? '<small>'+E(l.evidence)+'</small>' : '')+'</div>'; }).join('')+'</div>' : '') : '')
+      + (function(){ const ms = rpMemsFor(c); return ms.length ? '<div class="rp-mem"><div class="k">In your words</div>'+ms.map(function(m){ return '<blockquote>“'+E(String(m.memories).trim())+'”'+(m.city ? '<cite>— '+E(m.city)+'</cite>' : '')+'</blockquote>'; }).join('')+'</div>' : ''; })()
       + rpChapterSpendBar(c)
       + '<div class="rp-foot"><span>'+legs.length+' stop'+(legs.length===1?'':'s')+(nights ? ' · '+nights+' night'+(nights===1?'':'s') : '')+'</span>'+(cs ? '<button class="rp-spent" onclick="rpLedgerFor(\''+E(c)+'\')">spent <b>'+fmtAud(cs)+'</b> ›</button>' : '')+'</div>'
       + '</article>';
