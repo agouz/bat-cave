@@ -696,6 +696,11 @@
 .rp-csb .l em{display:inline-block;width:7px;height:7px;margin-right:4px}
 
 #rpProg{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;z-index:160;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#8a6a22,#F7D98B,#5DB89A);box-shadow:0 0 8px rgba(247,217,139,.6);pointer-events:none}
+
+.rp-ln{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.rp-ln button{min-height:56px;padding:8px 12px;text-align:left;background:var(--ink-2);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);color:var(--parchment);font:600 13px 'Figtree',sans-serif;cursor:pointer;line-height:1.3}
+.rp-ln button.nx{text-align:right}
+.rp-ln small{display:block;font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:3px}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
@@ -3060,7 +3065,7 @@ function rpKitHtml(){
 }
 
 // ---- leg sheet (report style) ----
-function rpOpenLeg(id){
+function rpOpenLeg(id, nav){
   const d = DATA.find(function(x){ return x.id===id; }); if(!d) return;
   const E = escHtml;
   const acc = (COUNTRY_META[d.country] && COUNTRY_META[d.country].accent) || '#D4A847';
@@ -3090,9 +3095,19 @@ function rpOpenLeg(id){
   const img = RP_BG[d.country] ? '<div class="ph" style="background-image:url(bg-'+RP_BG[d.country]+'.jpg)"></div>' : '<div class="ph night"></div>';
   sh.innerHTML = '<div class="bg" onclick="rpCloseLeg()"></div><div class="card" style="--acc:'+acc+'">'+img+'<div class="grab"></div>'
     + '<div class="hd"><div><div class="k">'+(RP_FLAG[d.country]||'')+' '+E(d.country)+' · '+E(d.dates||'')+'</div><h3>'+E(rpCleanLoc(d.loc))+'</h3>'+rpStatusTag(rpIsDropped(d)?'dropped':d.status)+'</div><button class="x" onclick="rpCloseLeg()" aria-label="Close">×</button></div>'
-    + '<div class="bd">'+plan+notes+need+lHtml+bkHtml+'</div></div>';
+    + '<div class="bd">'+plan+notes+need+lHtml+bkHtml+'</div>'+rpLegNav(d)+'</div>';
+  const was = sh.classList.contains('on');
   sh.classList.add('on');
-  history.pushState({rpSheet:1}, '');
+  if(nav){ const cd = sh.querySelector('.card'); if(cd) cd.scrollTop = 0; }
+  if(!was) history.pushState({rpSheet:1}, '');
+}
+function rpLegNav(d){
+  const i = DATA.findIndex(function(x){ return x.id===d.id; });
+  const p = DATA[i-1], n = DATA[i+1], E = escHtml;
+  return '<div class="rp-ln">'
+    + (p ? '<button onclick="rpOpenLeg('+p.id+',1)"><small>‹ Previous</small>'+(RP_FLAG[p.country]||'')+' '+E(rpCleanLoc(p.loc))+'</button>' : '<span></span>')
+    + (n ? '<button class="nx" onclick="rpOpenLeg('+n.id+',1)"><small>Next ›</small>'+(RP_FLAG[n.country]||'')+' '+E(rpCleanLoc(n.loc))+'</button>' : '<span></span>')
+    + '</div>';
 }
 function rpCloseLeg(fromPop){
   const sh = document.getElementById('rpSheet'); if(!sh || !sh.classList.contains('on')) return;
