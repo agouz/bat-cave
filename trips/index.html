@@ -658,6 +658,8 @@
 #rpMenu .g button span{font-size:17px}
 #rpFab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:250;display:flex;align-items:center;gap:8px;min-height:50px;padding:0 18px;border-radius:25px;border:1px solid rgba(212,168,71,.55);background:rgba(15,28,40,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--amber);font:700 14px 'Figtree',sans-serif;box-shadow:0 10px 30px -8px rgba(0,0,0,.7),0 0 20px -6px rgba(212,168,71,.5);cursor:pointer}
 #rpFab span{color:var(--parchment);font-weight:600}
+#rpFab{transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
+#rpFab.hide{transform:translateY(90px);opacity:0}
 
 .rp-ls .l p.ev{margin-top:6px;font-size:12.5px;font-style:italic;color:rgba(93,184,154,.85)}
 .rp-ls .l p.ev span{font-style:normal;font-weight:700}
@@ -3165,7 +3167,10 @@ function rpEnsureFab(){
     const m = document.getElementById('mainContent');
     if(m) m.addEventListener('scroll', function(){
       if(window._rpPF) return; window._rpPF = requestAnimationFrame(function(){ window._rpPF = 0;
-        const max = m.scrollHeight - m.clientHeight; pr.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, m.scrollTop / max) : 0) + ')'; });
+        const max = m.scrollHeight - m.clientHeight; pr.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, m.scrollTop / max) : 0) + ')';
+        const fab = document.getElementById('rpFab'), y = m.scrollTop, ly = window._rpLY || 0;
+        if(fab && Math.abs(y - ly) > 8){ fab.classList.toggle('hide', y > ly && y > 300 && y < max - 40); window._rpLY = y; }
+      });
     }, {passive:true});
   }
   if(document.getElementById('rpFab')) return;
