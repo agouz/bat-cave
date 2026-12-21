@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#06070B">
-<meta name="build" content="travel-1">
+<meta name="build" content="travel-2">
 <title>Travel Map</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
@@ -154,6 +154,8 @@ h2 small{font:700 12px var(--display);letter-spacing:.22em;color:var(--dim)}
 .vis .vt{font-size:13px;color:var(--dim)}
 .vis ul{margin:6px 0 0;padding-left:18px;font-size:15px;line-height:1.45}
 .vis .note{font-size:13px;color:var(--dim);font-style:italic;margin-top:4px}
+.mem{margin:8px 0 2px;padding:10px 12px 10px 30px;border-radius:12px;background:rgba(139,124,246,.08);border:1px solid rgba(139,124,246,.25);font-size:15px;line-height:1.5;font-style:italic;position:relative;white-space:pre-wrap}
+.mem::before{content:'\201C';position:absolute;left:9px;top:2px;font:900 30px var(--display);color:var(--violet)}
 .badge{display:inline-block;font:800 11px var(--display);letter-spacing:.16em;text-transform:uppercase;padding:3px 8px;border-radius:8px;background:#1E2430;color:var(--dim);margin-left:6px;vertical-align:2px}
 .badge.t{color:var(--teal)}.badge.u{color:var(--rose)}.badge.d{color:var(--violet)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -539,7 +541,7 @@ function renderStamps(){
     const n=c.trips.size;
     b.innerHTML='<div class="fl"></div><div class="nm"></div><div class="yr"></div>'+(n>1?'<div class="ct"></div>':'');
     b.querySelector('.fl').textContent=flag(c.iso2);b.querySelector('.nm').textContent=c.name;
-    b.querySelector('.yr').textContent=c.status==='transit'?'Transit':(c.first?pd(c.first).getUTCFullYear():'');
+    b.querySelector('.yr').textContent=c.status==='transit'?'Transit':(c.first?pd(c.first).getUTCFullYear():'Date?');
     if(n>1)b.querySelector('.ct').textContent='×'+n;
     b.setAttribute('aria-label',c.name);b.onclick=()=>openCountry(c.iso2);S.appendChild(b);});
 }
@@ -596,6 +598,7 @@ function visitBlock(v,opts){
   h.append(left,el('div','vd',fmtRange(v.start_date,v.end_date,v.date_precision)));d.appendChild(h);
   const n=nightsOf(v).length;if(n)d.appendChild(el('div','vt',n+(n===1?' night':' nights')));
   if(v.highlights&&v.highlights.length){const ul=el('ul');v.highlights.forEach(x=>ul.appendChild(el('li',null,x)));d.appendChild(ul);}
+  if(v.memories)d.appendChild(el('div','mem',v.memories));
   if(v.notes)d.appendChild(el('div','note',v.notes));
   const r=el('div','row');const e=el('button','mini','Edit');e.onclick=()=>openForm(v);r.appendChild(e);
   if(opts&&opts.cityLink&&v.city){const cl=el('button','mini','Open city');cl.onclick=()=>openCity(v.iso2+'|'+v.city.trim().toLowerCase());r.appendChild(cl);}
@@ -607,7 +610,7 @@ function openCountry(a){
   setFocus({type:'country',iso2:a});
   const pts=vs.filter(v=>v.lat!=null).map(v=>[v.lng,v.lat]);if(pts.length)fitTo(pts,6);
   openSheet(sc=>{
-    hero(sc,flag(a),c.name,c.status==='visited'?('First visit '+monYr(c.first)+(c.last&&monYr(c.last)!==monYr(c.first)?' · latest '+monYr(c.last):'')):c.status==='transit'?'Passed through only':'Not confirmed yet');
+    hero(sc,flag(a),c.name,!c.first?'Dates to fill in':c.status==='visited'?('First visit '+monYr(c.first)+(c.last&&monYr(c.last)!==monYr(c.first)?' · latest '+monYr(c.last):'')):c.status==='transit'?'Passed through only':'Not confirmed yet');
     const cs=[...new Set(vs.filter(isReal).map(v=>v.city).filter(Boolean).map(s=>s.trim()))];
     kpis(sc,[[c.trips.size,c.trips.size===1?'Visit':'Visits'],[cs.length,'Cities'],[c.nights.size,'Nights']]);
     if(cs.length){sc.appendChild(el('div','sub','Cities'));const ch=el('div','chips');
@@ -673,7 +676,7 @@ function pills(parent,opts,val,onCh){const p=el('div','pill');opts.forEach(([v,l
 function openForm(v,pre){
   pre=pre||{};const edit=!!v;
   const st={trip_id:v?v.trip_id:(pre.trip_id||'new'),newTrip:'',newEmoji:'✈️',iso2:v?v.iso2:(pre.iso2||''),city:v?v.city:(pre.city||''),lat:v?v.lat:(pre.lat??null),lng:v?v.lng:(pre.lng??null),
-    prec:v?v.date_precision:'day',start:v?v.start_date:'',end:v?v.end_date:'',kind:v?v.kind:'stay',hl:v?(v.highlights||[]).join('\n'):'',notes:v?(v.notes||''):''};
+    prec:v?(v.date_precision==='year'?'month':v.date_precision):'day',mem:v?(v.memories||''):'',start:v?v.start_date:'',end:v?v.end_date:'',kind:v?v.kind:'stay',hl:v?(v.highlights||[]).join('\n'):'',notes:v?(v.notes||''):''};
   if(!edit&&!pre.trip_id&&trips.length){const latest=trips.map(t=>({t,r:tripRange(t.id)})).sort((a,b)=>(b.r[0]||'').localeCompare(a.r[0]||''))[0];st.trip_id='new';}
   openSheet(sc=>{
     const hh=el('div','hero');hh.appendChild(el('div','t',edit?'Edit place':'Add a place'));sc.appendChild(hh);
@@ -709,6 +712,7 @@ function openForm(v,pre){
     /* kind */
     const fk=fld(sc,'Type');pills(fk,[['stay','Stayed'],['daytrip','Day trip'],['transit','Passed through']],st.kind,v2=>{st.kind=v2;});
     const fh=fld(sc,'Highlights (one per line)');const hl=el('textarea','in');hl.value=st.hl;hl.placeholder='What you did there';fh.appendChild(hl);
+    const fm=fld(sc,'Your memories');const me=el('textarea','in');me.value=st.mem;me.placeholder='What you remember: people, food, moments, how it felt';me.style.minHeight='120px';fm.appendChild(me);
     const fn=fld(sc,'Notes');const no=el('input','in');no.value=st.notes;no.maxLength=300;fn.appendChild(no);
     const row=el('div','row');row.style.marginTop='14px';const save=el('button','btn pri',edit?'Save changes':'Add to map');row.appendChild(save);
     if(edit){const rm=el('button','btn dng','Remove');armDelete(rm,v);row.appendChild(rm);}
@@ -723,7 +727,7 @@ function openForm(v,pre){
           const {data,error}=await sb.from('travel_trips').insert({name,emoji:te.value.trim()||'✈️',start_date:st.start||null,end_date:st.end||st.start||null,date_precision:st.prec,source:'App'}).select().single();
           if(error)throw error;tid=data.id;}
         const row={trip_id:tid,country:(ISO[st.iso2]||{}).name||st.iso2,iso2:st.iso2,city:st.city||null,lat:st.lat,lng:st.lng,start_date:st.start||null,end_date:st.end||st.start||null,
-          date_precision:st.prec,kind:st.kind,highlights:hl.value.split('\n').map(s=>s.trim()).filter(Boolean),notes:no.value.trim()||null};
+          date_precision:st.prec,kind:st.kind,highlights:hl.value.split('\n').map(s=>s.trim()).filter(Boolean),memories:me.value.trim()||null,notes:no.value.trim()||null};
         if(edit){const {error}=await sb.from('travel_visits').update(row).eq('id',v.id);if(error)throw error;}
         else{row.source='App';row.certainty='confirmed';const {error}=await sb.from('travel_visits').insert(row);if(error)throw error;}
         toast(edit?'Saved':'Added to your map ✨');closeSheet();await load(true);
