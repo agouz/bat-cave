@@ -1187,7 +1187,8 @@ function renderCalendar(){
 let LESSONS = [];
 
 async function loadDiary(){
-  LESSONS = await sb('trip_lessons?select=*&order=id.asc') || [];
+  try{ LESSONS = await sb('trip_lessons?select=*&order=id.asc') || []; }
+  catch(e){ LESSONS = []; }
 }
 
 let LESSON_FILTER = 'All';
@@ -2354,28 +2355,27 @@ function tickCountdown(){
 }
 
 async function initDashboard(){
-  await loadData();
-  await loadPrep();
-  await loadInfo();
+  // load everything in parallel (faster on a phone)
+  await Promise.all([loadData(), loadPrep(), loadInfo(), loadDiary(), loadReport()]);
   document.getElementById('retrySaveBtn').onclick = retrySave;
-  const bookedCount = DATA.filter(function(d){ return d.status==='booked'; }).length;
-  const dayCountEl = document.getElementById('dayCount');
-  if(dayCountEl) dayCountEl.textContent = bookedCount+'/'+DATA.length+' legs locked';
+  if(REPORT.some(function(r){ return r.kind==='chapter'; })){
+    renderReport(); // the report is the whole app; the old planner views are not built
+    return;
+  }
+  // fallback: no report content yet, so build the old planner and open Journey
   renderBanner();
   renderCountries();
   renderRail();
   renderCalendar();
   renderHealth();
   renderVisas();
-  await loadDiary();
   renderDiary();
-  await loadReport();
-  if(REPORT.some(function(r){ return r.kind==='chapter'; })) renderReport();
-  else { currentTab = 'itinerary'; showMainTab('itinerary'); }
   renderCosts();
   renderPrep();
   renderOther();
-  if(document.getElementById('cdD0')) tickCountdown(); // initial tick — renderTodayCard restarts the interval after injecting tiles
+  document.getElementById('bottomTabBar').style.display = '';
+  currentTab = 'itinerary'; showMainTab('itinerary');
+  if(document.getElementById('cdD0')) tickCountdown();
 }
 
 const AUTHORIZED_GITHUB_USERNAME = 'agouz';
