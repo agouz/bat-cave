@@ -2546,7 +2546,7 @@ function renderReport(){
   });
   route += '<span class="ar" style="animation-delay:'+(.4+countries.length*.09)+'s">▸</span><span class="f" style="animation-delay:'+(.45+countries.length*.09)+'s">🇦🇺</span>';
   let html = '<section class="rp-hero">'
-    + '<div class="rp-kicker">Trip report <i></i> '+(new Date().getFullYear())+'</div>'
+    + '<div class="rp-kicker">Trip report <i></i> '+rpSpan()+'</div>'
     + '<h1 class="rp-title">'+E(hero.title)+'</h1>'
     + '<div class="rp-lede">'+E(hero.body)+'</div>'
     + '<div class="rp-route">'+route+'</div>'
@@ -2796,6 +2796,13 @@ function rpRedrawChapter(c){
   const chapters = rpRows('chapter'); const i = chapters.findIndex(function(x){ return x.country===c; }); if(i<0) return;
   const t = document.createElement('div'); t.innerHTML = rpChapterHtml(chapters[i], i, rpSpend());
   const n = t.firstElementChild; n.classList.add('in','still'); old.replaceWith(n);
+}
+function rpSpan(){
+  const ds = DATA.filter(function(d){ return !rpIsDropped(d) && d.start_date; }).map(function(d){ return d.start_date; }).concat(DATA.filter(function(d){ return !rpIsDropped(d) && d.end_date; }).map(function(d){ return d.end_date; })).sort();
+  if(!ds.length) return String(new Date().getFullYear());
+  const f = function(x){ return new Date(x+'T00:00:00').toLocaleString('en-AU',{month:'short'}); };
+  const y = ds[ds.length-1].slice(0,4);
+  return f(ds[0]) + ' → ' + f(ds[ds.length-1]) + ' ' + y;
 }
 function rpToggleMore(c){ RP_SHOW_ALL[c] = !RP_SHOW_ALL[c]; rpRedrawChapter(c); }
 function rpToggleLs(c){ RP_LS_OPEN[c] = !RP_LS_OPEN[c]; rpRedrawChapter(c); }
