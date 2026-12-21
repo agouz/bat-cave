@@ -680,6 +680,12 @@
 .rp-sr small{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:rgba(242,232,208,.6)}
 .rp-sr mark{background:rgba(212,168,71,.35);color:#fff;padding:0 1px}
 .rp-sr .more{font-size:12px;color:var(--parchment-dim);padding:6px 2px}
+
+.rp-spent{background:none;border:none;min-height:36px;padding:0;font:inherit;color:var(--parchment-dim);cursor:pointer;letter-spacing:inherit}
+.rp-stat[role=button]{cursor:pointer}
+.rp-stat[role=button]:active{transform:scale(.97)}
+.rp-it-c[onclick]{cursor:pointer}
+.rp-it-c[onclick]::after{content:" ›";font-style:normal;opacity:.6}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
@@ -2538,7 +2544,8 @@ function renderReport(){
   html += '<section class="rp-sec rp-rv" id="rp-numbers"><div class="rp-h"><h2>By the numbers</h2><span>the whole trip</span></div><div class="rp-stats">'
     + stats.map(function(s, i){
         const v = rpStatVal(s.body);
-        return '<div class="rp-stat" style="animation-delay:'+(i*.6)+'s"><div class="e">'+E(s.emoji||'')+'</div><b data-count="'+E(v)+'">'+E(v)+'</b><small>'+E(s.title)+'</small></div>';
+        const tgt = {'Stops':'rp-itin','Countries':'rp-chapters','Flights':'rp-air','Football grounds':'rp-encore','Jerseys':'rp-jerseys','Plans rerouted':'rp-roads','Lessons logged':'rpLessons'}[s.title];
+        return '<div class="rp-stat"'+(tgt ? ' role="button" onclick="rpGo(\''+tgt+'\')"' : '')+' style="animation-delay:'+(i*.6)+'s"><div class="e">'+E(s.emoji||'')+'</div><b data-count="'+E(v)+'">'+E(v)+'</b><small>'+E(s.title)+'</small></div>';
       }).join('')
     + '</div>';
   html += '</section>';
@@ -2815,7 +2822,7 @@ function rpChapterHtml(ch, i, spend){
       + (hls.length > 4 ? '<button class="rp-more" onclick="rpToggleMore(\''+E(c)+'\')">'+(showAll ? 'Show fewer' : 'All '+hls.length+' highlights')+'</button>' : '')
       + (cls.length ? '<button class="rp-lsb'+(RP_LS_OPEN[c]?' on':'')+'" onclick="rpToggleLs(\''+E(c)+'\')">💡 '+cls.length+' lesson'+(cls.length===1?'':'s')+' learned here <i>'+(RP_LS_OPEN[c]?'▴':'▾')+'</i></button>'
           + (RP_LS_OPEN[c] ? '<div class="rp-ls rp-lsin">'+cls.map(function(l){ return '<div class="l"><b>'+E(l.title)+'</b><p>'+E(l.lesson)+'</p>'+(l.evidence ? '<small>'+E(l.evidence)+'</small>' : '')+'</div>'; }).join('')+'</div>' : '') : '')
-      + '<div class="rp-foot"><span>'+legs.length+' stop'+(legs.length===1?'':'s')+'</span>'+(cs ? '<span>spent <b>'+fmtAud(cs)+'</b></span>' : '')+'</div>'
+      + '<div class="rp-foot"><span>'+legs.length+' stop'+(legs.length===1?'':'s')+'</span>'+(cs ? '<button class="rp-spent" onclick="rpLedgerFor(\''+E(c)+'\')">spent <b>'+fmtAud(cs)+'</b> ›</button>' : '')+'</div>'
       + '</article>';
 }
 function rpLessonsHtml(){
@@ -2875,6 +2882,7 @@ function rpGo(id){
   rpCloseMenu();
   const t = document.getElementById(id), m = document.getElementById('mainContent');
   if(!t || !m) return;
+  if(t.classList.contains('rp-rv') && !t.classList.contains('in')){ t.style.transition = 'none'; t.classList.add('in'); rpFire(t); void t.offsetHeight; t.style.transition = ''; }
   m.scrollTo({top: t.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - (parseFloat(getComputedStyle(m).paddingTop)||0) + 4, behavior:'smooth'});
 }
 function rpStatusTag(s){
@@ -2894,7 +2902,7 @@ function rpItinHtml(){
     const drop = rpIsDropped(d), tr = rpIsTransit(d);
     const newC = d.country !== last; last = d.country;
     const acc = (COUNTRY_META[d.country] && COUNTRY_META[d.country].accent) || '#D4A847';
-    rows += (newC ? '<div class="rp-it-c" style="--acc:'+acc+'">'+(RP_FLAG[d.country]||'')+' '+E(d.country)+'</div>' : '')
+    rows += (newC ? '<div class="rp-it-c" style="--acc:'+acc+'"'+(document.getElementById('rp-'+d.country) || rpRows('chapter', d.country).length ? ' onclick="rpJump(\''+E(d.country)+'\')"' : '')+'>'+(RP_FLAG[d.country]||'')+' '+E(d.country)+'</div>' : '')
       + '<button class="rp-it'+(drop?' drop':'')+(tr?' tr':'')+'" style="--acc:'+acc+'" onclick="rpOpenLeg('+d.id+')">'
       + '<span class="dot"></span><span class="d">'+E(d.dates||'')+'</span>'
       + '<span class="l">'+(tr ? '✈️ ' : '')+E(rpCleanLoc(d.loc))+(rpIsEncore(d)?' 🐐':'')+'</span>'
@@ -2927,6 +2935,7 @@ function rpTypeOf(cat){
   for(let i=0;i<RP_SPEND.length;i++){ if(RP_SPEND[i][2].test(c)) return RP_SPEND[i][0]; }
   return 'Other';
 }
+function rpLedgerFor(c){ RP_LEDGER.c = c; RP_LEDGER.t = 'All'; RP_LEDGER.q = ''; RP_LEDGER.n = 40; rpRenderLedger(); rpGo('rp-money'); }
 function rpLedgerSet(k, v){ RP_LEDGER[k] = v; RP_LEDGER.n = 40; rpRenderLedger(); }
 function rpLedgerMore(){ RP_LEDGER.n += 60; rpRenderLedger(); }
 function rpRenderLedger(){
