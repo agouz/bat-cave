@@ -543,6 +543,16 @@
 .rp-ch .rp-hl .h{border-left-color:var(--acc,#D4A847)}
 .rp-ch .rp-chips button{border-color:color-mix(in srgb,var(--acc,#D4A847) 60%,transparent)}
 .rp-ch h3{background:linear-gradient(100deg,#fff 0%,#fff 55%,var(--acc,#D4A847) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 14px rgba(0,0,0,.65))}
+
+@keyframes rpHang{0%{opacity:0;transform:translateY(-18px) rotate(-8deg)}60%{opacity:1;transform:translateY(3px) rotate(3deg)}100%{opacity:1;transform:none}}
+.rp-jw{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rp-jw .j{position:relative;padding:12px 8px 12px;text-align:center;background:radial-gradient(ellipse at 50% 20%,rgba(242,232,208,.08),transparent 70%),var(--ink-2);border:1px solid var(--hairline);opacity:0}
+.rp-rv.in .rp-jw .j{animation:rpHang .7s cubic-bezier(.3,1.4,.5,1) both}
+.rp-jw .j::before{content:"";position:absolute;left:50%;top:4px;width:18px;height:6px;margin-left:-9px;border:2px solid rgba(242,232,208,.35);border-bottom:none;border-radius:9px 9px 0 0}
+.rp-jw svg{width:74px;height:74px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.rp-jw b{display:block;font-family:'Fraunces',serif;font-style:italic;font-size:15px;color:var(--parchment);margin-top:4px}
+.rp-jw p{margin:3px 0 0;font-size:11.5px;line-height:1.35;color:rgba(242,232,208,.62)}
+@media (prefers-reduced-motion:reduce){.rp-jw .j{opacity:1;animation:none!important}}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
@@ -2476,6 +2486,14 @@ function renderReport(){
       + '</div></section>';
   });
 
+  // Jersey wall
+  const js = rpRows('jersey');
+  if(js.length){
+    html += '<section class="rp-sec rp-rv"><div class="rp-h"><h2>The jersey wall</h2><span>'+js.length+' shirts</span></div><div class="rp-jw">'
+      + js.map(function(j, k){ return '<div class="j" style="animation-delay:'+(k*.12)+'s">'+rpShirt(j.emoji, k)+'<b>'+E(j.title)+'</b><p>'+E(j.body)+'</p></div>'; }).join('')
+      + '</div></section>';
+  }
+
   // Takeaways
   const tks = rpRows('takeaway');
   if(tks.length){
@@ -2626,6 +2644,28 @@ function rpCountryBars(spend, countries){
   return '<div class="rp-cb">' + rows.map(function(r){
     return '<div class="r" onclick="rpJump(\''+escHtml(r[0])+'\')"><span class="f">'+(RP_FLAG[r[0]]||'')+'</span><span class="t"><i data-w="'+(r[1]/max*100).toFixed(1)+'"></i></span><span class="v">'+fmtAud(r[1])+'</span></div>';
   }).join('') + '</div>';
+}
+const RP_KITS = {
+  ARG:{f:'stripes', a:'#75AADB', b:'#ffffff', n:'10', nc:'#1d2b55'},
+  MEX:{f:'solid', a:'#0b6b3a', b:'#c8102e', n:'', nc:'#fff'},
+  GUA:{f:'solid', a:'#4997D0', b:'#ffffff', n:'', nc:'#fff'},
+  PAL:{f:'band', a:'#ffffff', b:'#0a7a3d', c:'#ce1126', n:'', nc:'#000'},
+  D10:{f:'band', a:'#103f91', b:'#F6C700', c:'#F6C700', n:'10', nc:'#F6C700'},
+  URU:{f:'solid', a:'#7CB9E8', b:'#ffffff', n:'', nc:'#fff'}
+};
+function rpShirt(code, k){
+  const t = RP_KITS[code] || {f:'solid', a:'#D4A847', b:'#fff', n:'', nc:'#000'};
+  const id = 'rpk'+k;
+  let pat = '';
+  if(t.f==='stripes') pat = '<pattern id="'+id+'" width="16" height="10" patternUnits="userSpaceOnUse"><rect width="16" height="10" fill="'+t.b+'"/><rect width="8" height="10" fill="'+t.a+'"/></pattern>';
+  else if(t.f==='band') pat = '<pattern id="'+id+'" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="'+t.a+'"/><rect y="44" width="100" height="13" fill="'+t.b+'"/>'+(t.c && t.c!==t.b ? '<rect y="57" width="100" height="5" fill="'+t.c+'"/>' : '')+'</pattern>';
+  else pat = '<pattern id="'+id+'" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="'+t.a+'"/><rect x="0" y="24" width="100" height="4" fill="'+t.b+'" opacity=".6"/></pattern>';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs>'+pat+'<linearGradient id="'+id+'s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient></defs>'
+    + '<path d="M30 10 L42 6 Q50 15 58 6 L70 10 L93 27 L82 43 L72 37 L72 93 L28 93 L28 37 L18 43 L7 27 Z" fill="url(#'+id+')" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>'
+    + '<path d="M30 10 L42 6 Q50 15 58 6 L70 10 L93 27 L82 43 L72 37 L72 93 L28 93 L28 37 L18 43 L7 27 Z" fill="url(#'+id+'s)"/>'
+    + '<path d="M42 6 Q50 15 58 6" fill="none" stroke="'+(t.f==='stripes'?'#1d2b55':t.b)+'" stroke-width="3"/>'
+    + (t.n ? '<text x="50" y="68" text-anchor="middle" font-family="Fraunces,serif" font-weight="900" font-size="28" fill="'+t.nc+'" stroke="rgba(0,0,0,.25)" stroke-width=".8">'+t.n+'</text>' : '')
+    + '</svg>';
 }
 function rpToggleLs(c){ RP_LS_OPEN[c] = !RP_LS_OPEN[c]; const y = document.getElementById('mainContent').scrollTop; renderReport(); rpRevealAll(); document.getElementById('mainContent').scrollTop = y; }
 function rpToggleMore(c){ RP_SHOW_ALL[c] = !RP_SHOW_ALL[c]; const y = document.getElementById('mainContent').scrollTop; renderReport(); rpRevealAll(); document.getElementById('mainContent').scrollTop = y; }
