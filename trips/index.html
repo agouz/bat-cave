@@ -499,7 +499,7 @@
 .rp-aw .a small{display:block;font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:12px 0 4px}
 .rp-aw .a b{display:block;font-family:'Fraunces',serif;font-style:italic;font-size:19px;line-height:1.2;color:#fff}
 .rp-aw .a .fl{position:absolute;right:14px;top:14px;font-size:18px;opacity:.85}
-.rp-fnav{position:sticky;top:-16px;z-index:20;display:flex;gap:4px;justify-content:space-between;padding:8px 12px;margin:24px 0 0;background:rgba(8,16,26,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--hairline)}
+.rp-fnav{position:sticky;top:-16px;z-index:20;display:flex;gap:4px;justify-content:space-between;padding:8px 12px;margin:0 -16px;background:rgba(8,16,26,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--hairline)}
 .rp-fnav button{flex:1;min-height:40px;background:none;border:none;font-size:22px;cursor:pointer;opacity:.5;transition:opacity .2s,transform .2s;border-bottom:2px solid transparent}
 .rp-fnav button.on{opacity:1;transform:scale(1.12);border-bottom-color:var(--amber)}
 
@@ -2390,8 +2390,8 @@ function renderReport(){
   }
 
   // Chapters
-  html += '<nav class="rp-fnav" id="rpFnav">'+countries.map(function(c){ return '<button data-c="'+E(c)+'" onclick="rpJump(\''+E(c)+'\')" aria-label="'+E(c)+'">'+(RP_FLAG[c]||'')+'</button>'; }).join('')+'</nav>';
-  html += '<section class="rp-sec" style="margin-top:18px"><div class="rp-h rp-rv"><h2>Country by country</h2><span>'+countries.length+' chapters</span></div>';
+  html += '<section class="rp-sec rp-chs"><nav class="rp-fnav" id="rpFnav">'+countries.map(function(c){ return '<button data-c="'+E(c)+'" onclick="rpJump(\''+E(c)+'\')" aria-label="'+E(c)+'">'+(RP_FLAG[c]||'')+'</button>'; }).join('')+'</nav>';
+  html += '<div class="rp-h rp-rv" style="margin-top:18px"><h2>Country by country</h2><span>'+countries.length+' chapters</span></div>';
   chapters.forEach(function(ch, i){
     const c = ch.country;
     const seen = {};
