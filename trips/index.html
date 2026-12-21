@@ -2554,7 +2554,7 @@ function renderReport(){
     + '</section>';
 
   html = html.replace('<section class="rp-hero">', '<section class="rp-hero" id="rp-top"><canvas class="rp-spark" id="rpSpark"></canvas>');
-  html += '<section class="rp-map" id="rpMap"><svg id="rpMapSvg"></svg><button class="replay" onclick="rpReplay()">↻ Replay</button><div class="rp-map-cap"><b>The route <small>tap a dot</small></b><span id="rpMapCap"></span></div></section>';
+  html += '<section class="rp-map" id="rpMap"><svg id="rpMapSvg"></svg><button class="replay" onclick="rpReplay()">↻ Replay</button><div class="rp-map-cap"><b>The route</b><span id="rpMapCap"></span></div></section>';
 
   // By the numbers
   const stats = rpRows('stat');
@@ -2716,7 +2716,7 @@ async function rpDrawMap(){
     .on('click', function(ev, p){ if(p[3] != null) rpOpenLeg(p[3]); })
     .append('title').text(function(p){ return rpCleanLoc(p[2]); });
   const cap = document.getElementById('rpMapCap');
-  if(cap) cap.textContent = 'every stop, in order' + (tail.length ? ' · encore dashed' : '');
+  if(cap) cap.textContent = 'tap a dot' + (tail.length ? ' · encore dashed' : '');
   wrap._play = function(){
     const run = ++RP_MAP_RUN;
     wrap.classList.remove('in','done');
