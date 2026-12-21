@@ -216,6 +216,7 @@ const ICONS={
   film:'<svg viewBox="0 0 48 48"><rect x="8" y="10" width="32" height="28" rx="3"/><path d="M16 10v28M32 10v28M8 18h8M8 30h8M32 18h8M32 30h8"/></svg>',
   vault:'<svg viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="4"/><circle cx="24" cy="24" r="7"/><path d="M24 17v3M24 28v3M17 24h3M28 24h3M12 39v3M36 39v3"/></svg>',
   chart:'<svg viewBox="0 0 48 48"><path d="M8 40h32"/><path d="M10 32l9-9 7 6 12-14"/><path d="M31 15h7v7"/></svg>',
+  globe:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16"/><path d="M8 24h32M24 8c6 5 6 27 0 32M24 8c-6 5-6 27 0 32"/></svg>',
   default:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="14"/><path d="M24 16v16M16 24h16"/></svg>'
 };
 /* accent per category (palette slot by category order); apps without a category get one by hash of their label */
@@ -366,6 +367,9 @@ const LIVE_FNS={
     return {t:(u?u+' urgent · ':'')+(td?td+' to-do'+(td>1?'s':''):'All clear')+' · '+ago(daysSince(d.digest_date)),warn:u>0};},
   '/trips/':async()=>{const [c,l]=await Promise.all([cnt('trip_report',q=>q.eq('kind','chapter')),cnt('trip_lessons')]);
     return c?{t:'Trip report ✨ '+c+' chapters'+(l?' · '+l+' lessons':'')}:null;},
+  '/travel/':async()=>{const {data}=await sb.from('travel_visits').select('iso2,kind,certainty');if(!data)return null;
+    const c=new Set(data.filter(v=>v.kind!=='transit'&&v.certainty!=='uncertain').map(v=>v.iso2)).size;const u=data.filter(v=>v.certainty==='uncertain').length;
+    return {t:c+' countries visited'+(u?' · '+u+' to check':''),warn:u>0};},
   '/watchlist/':async()=>{const n=await cnt('watchlist',q=>q.is('watched_at',null));return n==null?null:{t:n?n+' to watch':'Nothing queued'};},
   '/wealth/':async()=>{const {data}=await sb.from('wealth_snapshots').select('snapshot_date').order('snapshot_date',{ascending:false}).limit(1);
     const n=daysSince(data&&data[0]&&data[0].snapshot_date);return n==null?null:{t:'Updated '+ago(n),warn:n>45};}
