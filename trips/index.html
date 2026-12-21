@@ -589,10 +589,10 @@
 .rp-lg .m p{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:rgba(242,232,208,.62)}
 .rp-lg .m .fd{margin-top:4px;font-family:'Fira Code',monospace;font-size:10.5px;color:var(--jade)}
 .rp-lg .v{font-family:'Fira Code',monospace;font-size:12px;color:var(--amber);text-align:right;max-width:110px;word-break:break-word}
-.rp-bps{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 12px;scrollbar-width:none}
+.rp-bps{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 12px;scrollbar-width:none}
 .rp-bps::-webkit-scrollbar{display:none}
 .rp-bp{flex:0 0 82%;scroll-snap-align:center;position:relative;padding:14px 16px;background:linear-gradient(160deg,#F2E8D0,#d9caa5);color:#14202c;border-radius:10px;box-shadow:0 14px 30px -14px rgba(0,0,0,.7)}
-.rp-bp::before,.rp-bp::after{content:"";position:absolute;top:96px;width:18px;height:18px;border-radius:50%;background:var(--ink)}
+.rp-bp::before,.rp-bp::after{content:"";position:absolute;top:84px;width:18px;height:18px;border-radius:50%;background:var(--ink)}
 .rp-bp::before{left:-9px}.rp-bp::after{right:-9px}
 .rp-bp .top{display:flex;justify-content:space-between;font-family:'Fira Code',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#5a4a20}
 .rp-bp .mid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:10px 0 6px;padding-bottom:14px;border-bottom:2px dashed rgba(20,32,44,.25)}
@@ -600,6 +600,8 @@
 .rp-bp .mid b{display:block;font-family:'Fraunces',serif;font-weight:900;font-size:30px;letter-spacing:-.02em;line-height:1}
 .rp-bp .mid small{font-family:'Fira Code',monospace;font-size:11px;color:#5a4a20}
 .rp-bp .mid i{font-style:normal;font-size:22px;color:#8a6a22}
+.rp-bp .ports{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#5a4a20;margin-top:6px}
+.rp-bp .ports span:last-child{text-align:right}
 .rp-bp .ttl{font-size:13px;font-weight:600;margin:8px 0 4px}
 .rp-bp details summary{cursor:pointer;min-height:34px;display:flex;align-items:center;font:700 12px 'Figtree',sans-serif;color:#8a6a22;letter-spacing:.06em;text-transform:uppercase;list-style:none}
 .rp-bp .kv{display:grid;grid-template-columns:86px 1fr;gap:8px;font-size:12.5px;line-height:1.4;margin:5px 0}
@@ -692,6 +694,8 @@
 .rp-csb .b i{display:block;height:100%}
 .rp-csb .l{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11px;color:rgba(242,232,208,.6)}
 .rp-csb .l em{display:inline-block;width:7px;height:7px;margin-right:4px}
+
+#rpProg{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;z-index:160;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#8a6a22,#F7D98B,#5DB89A);box-shadow:0 0 8px rgba(247,217,139,.6);pointer-events:none}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
@@ -2985,6 +2989,7 @@ function rpRenderLedger(){
 }
 
 // ---- flights ----
+function rpIata(a){ const m = String(a||'').match(/\b[A-Z]{3}\b/); return m ? m[0] : shortPort(a); }
 function rpFlightMini(fd){
   const E = escHtml;
   const bits = [];
@@ -3003,7 +3008,8 @@ function rpAirHtml(){
     const fd = b.fd;
     const rows = [['Aircraft', fd.aircraft_type], ['Duration', fd.duration], ['Seat', fd.seat], ['Baggage', fd.baggage_policy], ['Check-in', fd.checkin_notes], ['Route', fd.route_notes], ['Notes', fd.public_notes], ['Confirmation', fd.confirmation_number]].filter(function(r){ return r[1]; });
     return '<div class="rp-bp"><div class="top"><span>'+E([fd.airline, fd.flight_number].filter(Boolean).join(' '))+'</span><span>'+(RP_FLAG[b.country]||'')+'</span></div>'
-      + '<div class="mid"><div><b>'+E(shortPort(fd.departure_airport))+'</b><small>'+E(fd.departure_time||'')+'</small></div><i>✈</i><div><b>'+E(shortPort(fd.arrival_airport))+'</b><small>'+E(fd.arrival_time||'')+'</small></div></div>'
+      + '<div class="mid"><div><b>'+E(rpIata(fd.departure_airport))+'</b><small>'+E(fd.departure_time||'')+'</small></div><i>✈</i><div><b>'+E(rpIata(fd.arrival_airport))+'</b><small>'+E(fd.arrival_time||'')+'</small></div></div>'
+      + '<div class="ports"><span>'+E(fd.departure_airport||'')+'</span><span>'+E(fd.arrival_airport||'')+'</span></div>'
       + '<div class="ttl">'+E(b.title||'')+'</div>'
       + '<details><summary>Details</summary>'+rows.map(function(r){ return '<div class="kv"><span>'+r[0]+'</span><p>'+E(r[1])+'</p></div>'; }).join('')+'</details></div>';
   }).join('');
@@ -3139,6 +3145,14 @@ function rpSearch(q){
 }
 function rpCloseMenu(){ const m = document.getElementById('rpMenu'); if(m) m.classList.remove('on'); }
 function rpEnsureFab(){
+  if(!document.getElementById('rpProg')){
+    const pr = document.createElement('div'); pr.id = 'rpProg'; document.body.appendChild(pr);
+    const m = document.getElementById('mainContent');
+    if(m) m.addEventListener('scroll', function(){
+      if(window._rpPF) return; window._rpPF = requestAnimationFrame(function(){ window._rpPF = 0;
+        const max = m.scrollHeight - m.clientHeight; pr.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, m.scrollTop / max) : 0) + ')'; });
+    }, {passive:true});
+  }
   if(document.getElementById('rpFab')) return;
   const b = document.createElement('button'); b.id = 'rpFab'; b.setAttribute('aria-label','Sections'); b.innerHTML = '☰<span>Sections</span>'; b.onclick = rpOpenMenu;
   document.body.appendChild(b);
