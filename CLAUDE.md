@@ -15,7 +15,7 @@ Personal apps for one user (owner GitHub login `agouz`). Static single-file PWAs
 - Defer init in the auth callback with `setTimeout`, or supabase-js deadlocks.
 - OAuth `redirectTo` is `location.origin + location.pathname`. Supabase Redirect URLs must include `https://agouz.github.io/bat-cave/**`.
 - Every app has a full-width **Back** button back to the hub, styled like the hub's.
-- Mobile first (about 390px wide), safe-area insets, 44px minimum touch targets, dark theme in the hub.
+- Mobile first (about 390px wide), safe-area insets, 44px minimum touch targets, dark theme in the hub. With `viewport-fit=cover`, pad the top by `env(safe-area-inset-top)` (Dynamic Island) and give sticky bars `top: env(safe-area-inset-top)`; Training also draws a fixed backdrop strip over the status-bar area so content doesn't scroll visibly under the island.
 
 ## Apps
 

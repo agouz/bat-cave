@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="2026-12-21a">
+<meta name="build" content="2026-12-21b">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0B0D10">
@@ -577,6 +577,13 @@ header{gap:12px}
 .sh-hist.short .sh-day:nth-child(n+6){display:none}
 .sh-more button{width:100%;min-height:44px;border-radius:10px;border:1px dashed var(--line);background:none;color:var(--muted);cursor:pointer;font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
 footer{font-size:12px}
+/* iPhone notch / Dynamic Island: keep everything below the safe area */
+.wrap{padding-top:max(16px,calc(env(safe-area-inset-top,0px) + 8px))}
+.jump{top:env(safe-area-inset-top,0px)}
+body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:30;background:rgba(11,13,16,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
+.sheet-card{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px)}
+.st-top{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.splash{padding-top:calc(24px + env(safe-area-inset-top,0px))}
 .td-top{flex-wrap:wrap;row-gap:2px}
 .td-top span{flex-basis:100%;text-align:left}
 /* chart animation */
