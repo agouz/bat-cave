@@ -522,6 +522,14 @@
 .rp-lsin .l{background:rgba(8,16,26,.7)}
 .rp-lsin .l small{font-family:'Figtree',sans-serif;font-style:italic;font-size:12.5px;letter-spacing:0;line-height:1.45;color:rgba(93,184,154,.85)}
 .rp-lsin .l small::before{content:'Evidence · ';font-style:normal;font-weight:700}
+
+@keyframes rpConf{0%{transform:translateY(-20px) rotate(0)}100%{transform:translateY(420px) rotate(540deg)}}
+.rp-enc .ten{position:absolute;right:8px;bottom:-34px;z-index:-1;font-family:'Fraunces',serif;font-weight:900;font-size:190px;line-height:1;color:rgba(255,255,255,.07);letter-spacing:-.06em}
+.rp-enc .conf{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.rp-enc .conf s{position:absolute;top:-20px;width:6px;height:10px;opacity:.4;animation:rpConf 4s linear infinite}
+.rp-endb{display:flex;gap:10px;justify-content:center;margin-top:18px}
+.rp-endb button,.rp-endb a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;background:none;border:1px solid rgba(212,168,71,.35);color:var(--amber);font:600 13px 'Figtree',sans-serif;font-style:normal;text-decoration:none;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.rp-enc .conf{display:none}}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
@@ -2324,8 +2332,11 @@ function rpIsTransit(d){ return /^Transit/i.test(d.loc||''); }
 function rpCleanLoc(s){ return String(s||'').replace(/\s*❌.*$/,'').replace(/\s*\((?:AR|BR) side\)\s*$/,'').replace(/\s*\(recovery\)|\s*\(buffer\)/,'').trim(); }
 function rpIsEncore(d){ return /Messi/i.test(d.loc||''); }
 function rpStatVal(body){
-  const live = DATA.filter(function(d){ return !rpIsDropped(d) && !rpIsTransit(d); });
-  if(body==='__stops') return String(live.length);
+  if(body==='__stops'){
+    const seen = {};
+    DATA.forEach(function(d){ if(!rpIsDropped(d) && !rpIsTransit(d) && !rpIsEncore(d)) seen[d.country+'|'+rpCleanLoc(d.loc).toLowerCase()] = 1; });
+    return String(Object.keys(seen).length);
+  }
   if(body==='__dropped') return String(DATA.filter(rpIsDropped).length);
   if(body==='__lessons') return String((LESSONS||[]).length);
   return body || '';
@@ -2438,7 +2449,8 @@ function renderReport(){
   // Encore
   rpRows('encore').forEach(function(e){
     const leg = DATA.find(function(d){ return /Messi/i.test(d.loc||''); });
-    html += '<section class="rp-sec rp-rv"><div class="rp-enc"><div class="sun"></div><span class="goat">'+E(e.emoji||'🐐')+'</span>'
+    let conf = ''; for(let k=0;k<22;k++){ conf += '<s style="left:'+((k*41)%100)+'%;animation-delay:'+((k%11)*.35)+'s;animation-duration:'+(3+(k%5)*.6)+'s;background:'+(k%3 ? '#75AADB' : (k%2 ? '#fff' : '#F6B40E'))+'"></s>'; }
+    html += '<section class="rp-sec rp-rv"><div class="rp-enc"><div class="ten">10</div><div class="conf">'+conf+'</div><div class="sun"></div><span class="goat">'+E(e.emoji||'🐐')+'</span>'
       + '<div class="k">Bonus chapter · '+E(e.country||'')+'</div><h3>'+E(e.title)+'</h3><p>'+E(e.body)+'</p>'
       + (leg ? '<div class="rp-chips" style="padding:14px 0 0"><button onclick="openSheet('+leg.id+')">📍 The details</button></div>' : '')
       + '</div></section>';
@@ -2475,7 +2487,8 @@ function renderReport(){
       + '</div></section>';
   }
 
-  html += '<div class="rp-end">Hasta la próxima.<small>the full plan lives in Journey · tap any 📍</small></div>';
+  html += '<div class="rp-end">Hasta la próxima.<small>the full plan lives in Journey · tap any 📍</small>'
+    + '<div class="rp-endb"><button onclick="document.getElementById(\'mainContent\').scrollTo({top:0,behavior:\'smooth\'})">↑ Back to top</button><a href="https://agouz.github.io/bat-cave/">🦇 Bat Cave</a></div></div>';
   el.innerHTML = html;
   rpAnimate(el);
   rpDrawMap();
@@ -2491,7 +2504,8 @@ function rpSparkle(){
   const run = (window.RP_SPARK_RUN = (window.RP_SPARK_RUN||0)+1);
   (function f(t){
     if(run !== window.RP_SPARK_RUN || !document.body.contains(c)) return;
-    if(document.getElementById('tab-report').style.display === 'none'){ requestAnimationFrame(f); return; }
+    const mc = document.getElementById('mainContent');
+    if(document.getElementById('tab-report').style.display === 'none' || (mc && mc.scrollTop > H + 40)){ requestAnimationFrame(f); return; }
     x.clearRect(0,0,W,H);
     P.forEach(function(q){
       q.y -= q.v; if(q.y < -4){ q.y = H+4; q.x = Math.random()*W; }
@@ -2542,7 +2556,7 @@ async function rpDrawMap(){
   const dots = svg.append('g').selectAll('circle').data(pts).join('circle').attr('class','dot').attr('r',3.6)
     .attr('cx', function(p){ return proj([p[0],p[1]])[0]; }).attr('cy', function(p){ return proj([p[0],p[1]])[1]; });
   const cap = document.getElementById('rpMapCap');
-  if(cap) cap.textContent = pts.length + ' stops' + (tail.length ? ' + the encore' : '');
+  if(cap) cap.textContent = 'every stop, in order' + (tail.length ? ' · encore dashed' : '');
   wrap._play = function(){
     const run = ++RP_MAP_RUN;
     wrap.classList.remove('in','done');
