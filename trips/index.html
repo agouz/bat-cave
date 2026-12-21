@@ -2678,6 +2678,7 @@ function renderReport(){
 
   html += '<div class="rp-end">Hasta la próxima.<small>tap any 📍 for the full day-by-day</small>'
     + '<div class="rp-endb"><button onclick="rpTop()">↑ Back to top</button></div>'
+    + '<a class="rp-back" style="margin-top:10px" href="https://agouz.github.io/bat-cave/travel/">🌍 See every trip on the Travel Map</a>'
     + '<a class="rp-back" href="https://agouz.github.io/bat-cave/">‹ Back to the Bat Cave</a></div>';
   el.innerHTML = html;
   rpRenderLedger();
@@ -3176,7 +3177,7 @@ function rpAirHtml(){
       + '<div class="mid"><div><b>'+E(x.f.code)+'</b><small>'+E(fd.departure_time||'')+'</small></div><i>'+(x.rt?'⇄':'✈')+'</i><div><b>'+E(x.t.code)+'</b><small>'+E(fd.arrival_time||'')+'</small></div></div>'
       + '<div class="ports"><span>'+E(x.f.name)+'</span><span>'+E(x.t.name)+(x.via?' · via '+E(x.via):'')+'</span></div>'
       + '<div class="ttl">'+E(b.title||'')+'</div>'
-      + '<details><summary>Details</summary>'+rows.map(function(r){ return '<div class="kv'+(/Cost|Also paid/.test(r[0])?' cost':'')+'"><span>'+r[0]+'</span><p>'+E(r[1])+'</p></div>'; }).join('')+'</details></div>';
+      + '<details><summary>Details</summary>'+rows.map(function(r){ return '<div class="kv'+(/Cost|Also paid|Confirmation|Seat/.test(r[0])?' cost':'')+'"><span>'+r[0]+'</span><p>'+E(r[1])+'</p></div>'; }).join('')+'</details></div>';
   }).join('');
   return '<section class="rp-sec rp-rv" id="rp-air"><div class="rp-h"><h2>In the air</h2><span>'+fl.length+' boarding passes · swipe →</span></div><div class="rp-bps">'+passHtml+'</div></section>';
 }
@@ -3345,7 +3346,9 @@ function rpEnsureFab(){
 
 /* ============ PRIVACY: money hidden by default ============ */
 const RP_MASK_SEL = '.rpm,.rp-spend .tot b,.rp-perday b,.rp-cb .v,.rp-top5 em,.rp-catf em,.rp-lg .v,.rp-lg-sum b,.rp-it .n,.rp-spent b,.rp-bp .kv.cost p,.rp-fl em,.rp-tag.money,.rp-sub .money';
-const RP_MONEY_RE = /((?:US\$|AU\$|A\$|\$|AUD\s?|USD\s?|MXN\s?|BOB\s?|CLP\s?|COP\s?|PEN\s?|BRL\s?|R\$\s?|S\/\s?|Q\s?)\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s?(?:AUD|USD|MXN|BOB|CLP|COP|PEN|BRL|soles|pesos|reais)\b)/g;
+// booking codes, PINs, confirmation/order/ticket numbers are hidden with the money
+const RP_SECRET_SRC = "\\b(?:PIN|pin)\\s*:?\\s*\\d{3,6}\\b|\\b(?:confirmation(?: number)?|conf|order|ref|booking ref|PNR|ticket|reservation)\\s*(?:no\\.?|number|#|:)?\\s*#?(?=[A-Z0-9-]*\\d)[A-Z0-9-]{5,}\\b|\\bGYG[A-Z0-9]{6,}\\b|\\b\\d{3}-\\d{10}\\b";
+const RP_MONEY_RE = new RegExp(RP_SECRET_SRC + '|' + /((?:\bUS\$|\bAU\$|\bA\$|\$|\bAUD\s?|\bUSD\s?|\bMXN\s?|\bBOB\s?|\bCLP\s?|\bCOP\s?|\bPEN\s?|\bBRL\s?|\bR\$\s?|\bS\/\s?|\bQ\s?)\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s?(?:AUD|USD|MXN|BOB|CLP|COP|PEN|BRL|soles|pesos|reais)\b)/.source, 'gi');
 let RP_HIDE_TIMER = 0;
 function rpMoneyHidden(){ return document.body.classList.contains('mh'); }
 function rpHideMoney(){ document.body.classList.add('mh'); rpMoneyLabel(); }
@@ -3355,7 +3358,7 @@ function rpShowMoney(){
 }
 function rpToggleMoney(){ if(rpMoneyHidden()) rpShowMoney(); else rpHideMoney(); }
 function rpMoneyLabel(){
-  document.querySelectorAll('.rp-eye').forEach(function(b){ b.innerHTML = rpMoneyHidden() ? '🙈 Amounts hidden · tap any to show' : '👁 Showing amounts · tap to hide'; });
+  document.querySelectorAll('.rp-eye').forEach(function(b){ b.innerHTML = rpMoneyHidden() ? '🙈 Amounts &amp; booking codes hidden · tap any to show' : '👁 Showing amounts &amp; codes · tap to hide'; });
 }
 function rpMaskScan(root){
   const w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, {acceptNode: function(n){
