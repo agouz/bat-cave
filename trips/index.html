@@ -719,6 +719,17 @@
 .rp-tl .b i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;cursor:pointer;min-width:3px}
 .rp-tl .m{display:flex;justify-content:space-between;margin-top:6px;font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--parchment-dim)}
 .rp-tl .k{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-family:'Fira Code',monospace;font-size:11px;color:rgba(242,232,208,.7)}
+
+.rp-cal{display:grid;gap:18px}
+.rp-cal .mn{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:19px;color:var(--parchment);margin-bottom:6px}
+.rp-cal .wd,.rp-cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:340px}
+.rp-cal .wd i{font-style:normal;text-align:center;font-family:'Fira Code',monospace;font-size:9.5px;color:var(--parchment-dim)}
+.rp-cal .g i,.rp-cal .g button{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font:600 12px 'Figtree',sans-serif;font-style:normal}
+.rp-cal .g i.o{color:rgba(242,232,208,.22)}
+.rp-cal .g button{border:none;cursor:pointer;color:#0b141d;background:var(--acc);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.rp-cal .g button span{position:absolute;top:-6px;left:-4px;font-size:12px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.rp-cal .g button b{position:absolute;bottom:-5px;right:-3px;font-size:12px}
+.rp-cal-n{margin:10px 0 0;font-size:11.5px;color:var(--parchment-dim)}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
@@ -2612,6 +2623,7 @@ function renderReport(){
 
   // Full itinerary, money, flights
   html += rpItinHtml();
+  html += rpCalHtml();
   html += '<section class="rp-sec rp-rv" id="rp-money"><div class="rp-h"><h2>The money</h2><span>every transaction</span></div>';
   if(spend.total > 0){
     const keys = RP_SPEND.map(function(x){ return x[0]; }).concat(['Other']).filter(function(k){ return spend.by[k]; });
@@ -2847,6 +2859,48 @@ function rpTimelineHtml(){
       return '<i style="flex:'+x.n+';background:'+acc+'" onclick="rpJump(\''+E(x.c)+'\')" title="'+E(x.c)+': '+x.n+' nights"><span>'+(x.n/tot > .05 ? (RP_FLAG[x.c]||'') : '')+'</span></i>';
     }).join('')+'</div><div class="m">'+rpSpan().split(' ').filter(function(w){ return w!=='→'; }).slice(0,2).map(function(m){ return '<span>'+E(m)+'</span>'; }).join('')+'</div>'
     + '<div class="k">'+segs.map(function(x){ return '<span>'+(RP_FLAG[x.c]||'')+' '+x.n+'n</span>'; }).join('')+'</div></div>';
+}
+function rpCalHtml(){
+  const live = DATA.filter(function(d){ return !rpIsDropped(d) && d.start_date && d.end_date; });
+  if(!live.length) return '';
+  const E = escHtml;
+  // which leg owns each day: the shortest leg covering it wins (so a side trip shows inside a longer stay)
+  const own = {};
+  live.forEach(function(d){
+    for(let t = Date.parse(d.start_date); t <= Date.parse(d.end_date); t += 864e5){
+      const k = new Date(t).toISOString().slice(0,10), cur = own[k];
+      const len = Date.parse(d.end_date) - Date.parse(d.start_date);
+      let win = !cur;
+      if(cur){
+        if(cur.d.end_date === k && d.start_date === k) win = true;        // arrival day belongs to the new place
+        else if(d.end_date === k && cur.d.start_date === k) win = false;
+        else win = len < cur.len;                                          // otherwise the shorter (inner) leg wins
+      }
+      if(win) own[k] = {d:d, len:len};
+    }
+  });
+  const keys = Object.keys(own).sort(), first = new Date(keys[0]+'T00:00:00Z'), last = new Date(keys[keys.length-1]+'T00:00:00Z');
+  let html = '<section class="rp-sec rp-rv" id="rp-cal"><div class="rp-h"><h2>Day by day</h2><span>'+keys.length+' days · tap one</span></div><div class="rp-cal">';
+  for(let m = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1)); m <= last; m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth()+1, 1))){
+    const name = m.toLocaleString('en-AU', {month:'long', timeZone:'UTC'});
+    const pad = (m.getUTCDay() + 6) % 7; // Monday first
+    const dim = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth()+1, 0)).getUTCDate();
+    let cells = '';
+    // skip the empty weeks before the trip starts
+    let d0 = 1;
+    if(m.getUTCFullYear()===first.getUTCFullYear() && m.getUTCMonth()===first.getUTCMonth()){ d0 = first.getUTCDate() - ((first.getUTCDay() + 6) % 7); if(d0 < 1) d0 = 1; }
+    const padN = d0 === 1 ? pad : 0;
+    for(let i=0;i<padN;i++) cells += '<i class="x"></i>';
+    for(let dd=d0; dd<=dim; dd++){
+      const k = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), dd)).toISOString().slice(0,10), o = own[k];
+      if(!o){ cells += '<i class="o">'+dd+'</i>'; continue; }
+      const acc = (COUNTRY_META[o.d.country] && COUNTRY_META[o.d.country].accent) || '#D4A847';
+      const startHere = o.d.start_date === k;
+      cells += '<button style="--acc:'+acc+'" onclick="rpOpenLeg('+o.d.id+')" title="'+E(rpCleanLoc(o.d.loc))+'">'+(startHere ? '<span>'+(RP_FLAG[o.d.country]||'')+'</span>' : '')+dd+(rpIsEncore(o.d) ? '<b>🐐</b>' : '')+'</button>';
+    }
+    html += '<div class="mo"><div class="mn">'+E(name)+'</div><div class="wd"><i>M</i><i>T</i><i>W</i><i>T</i><i>F</i><i>S</i><i>S</i></div><div class="g">'+cells+'</div></div>';
+  }
+  return html + '</div><p class="rp-cal-n">A flag marks the day you arrived somewhere new.</p></section>';
 }
 function rpDays(){
   const live = DATA.filter(function(d){ return !rpIsDropped(d) && d.start_date && d.end_date; });
@@ -3225,7 +3279,7 @@ function rpCloseLeg(fromPop){
 window.addEventListener('popstate', function(){ rpCloseLeg(true); rpCloseMenu(); });
 
 // ---- floating sections menu ----
-const RP_SECTIONS = [['rp-top','✨','Top'],['rpMap','🗺️','The route'],['rp-numbers','🔢','By the numbers'],['rp-awards','🏅','Awards'],['rp-chapters','📖','Country by country'],['rp-encore','🐐','The encore'],['rp-itin','🧭','Full itinerary'],['rp-money','💸','The money'],['rp-air','✈️','In the air'],['rp-jerseys','👕','Jersey wall'],['rp-learned','💡','What I learned'],['rpLessons','📚','Lesson book'],['rp-paper','🛂','Paperwork'],['rp-kit','🎒','The kit'],['rp-roads','🔀','Roads not taken']];
+const RP_SECTIONS = [['rp-top','✨','Top'],['rpMap','🗺️','The route'],['rp-numbers','🔢','By the numbers'],['rp-awards','🏅','Awards'],['rp-chapters','📖','Country by country'],['rp-encore','🐐','The encore'],['rp-itin','🧭','Full itinerary'],['rp-cal','📅','Day by day'],['rp-money','💸','The money'],['rp-air','✈️','In the air'],['rp-jerseys','👕','Jersey wall'],['rp-learned','💡','What I learned'],['rpLessons','📚','Lesson book'],['rp-paper','🛂','Paperwork'],['rp-kit','🎒','The kit'],['rp-roads','🔀','Roads not taken']];
 function rpOpenMenu(){
   let m = document.getElementById('rpMenu');
   if(!m){ m = document.createElement('div'); m.id = 'rpMenu'; document.body.appendChild(m); }
