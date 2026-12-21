@@ -2513,6 +2513,7 @@ function rpStatVal(body){
   }
   if(body==='__dropped') return String(DATA.filter(rpIsDropped).length);
   if(body==='__lessons') return String((LESSONS||[]).length);
+  if(body==='__jerseys') return String(rpRows('jersey').length);
   return body || '';
 }
 function rpSpend(){
@@ -2773,7 +2774,10 @@ const RP_KITS = {
   GUA:{f:'solid', a:'#4997D0', b:'#ffffff', n:'', nc:'#fff'},
   PAL:{f:'band', a:'#ffffff', b:'#0a7a3d', c:'#ce1126', n:'', nc:'#000'},
   D10:{f:'band', a:'#103f91', b:'#F6C700', c:'#F6C700', n:'10', nc:'#F6C700'},
-  URU:{f:'solid', a:'#7CB9E8', b:'#ffffff', n:'', nc:'#fff'}
+  URU:{f:'solid', a:'#7CB9E8', b:'#ffffff', n:'', nc:'#fff'},
+  PER:{f:'sash', a:'#ffffff', b:'#D91023', n:'', nc:'#000'},
+  BRA:{f:'solid', a:'#FFDF00', b:'#009C3B', n:'10', nc:'#009C3B'},
+  FLA:{f:'hoops', a:'#C3281E', b:'#111111', n:'', nc:'#fff'}
 };
 function rpShirt(code, k){
   const t = RP_KITS[code] || {f:'solid', a:'#D4A847', b:'#fff', n:'', nc:'#000'};
@@ -2781,6 +2785,8 @@ function rpShirt(code, k){
   let pat = '';
   if(t.f==='stripes') pat = '<pattern id="'+id+'" width="16" height="10" patternUnits="userSpaceOnUse"><rect width="16" height="10" fill="'+t.b+'"/><rect width="8" height="10" fill="'+t.a+'"/></pattern>';
   else if(t.f==='band') pat = '<pattern id="'+id+'" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="'+t.a+'"/><rect y="44" width="100" height="13" fill="'+t.b+'"/>'+(t.c && t.c!==t.b ? '<rect y="57" width="100" height="5" fill="'+t.c+'"/>' : '')+'</pattern>';
+  else if(t.f==='sash') pat = '<pattern id="'+id+'" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="'+t.a+'"/><path d="M18 18 L34 10 L84 88 L66 96 Z" fill="'+t.b+'"/></pattern>';
+  else if(t.f==='hoops') pat = '<pattern id="'+id+'" width="10" height="16" patternUnits="userSpaceOnUse"><rect width="10" height="16" fill="'+t.a+'"/><rect y="8" width="10" height="8" fill="'+t.b+'"/></pattern>';
   else pat = '<pattern id="'+id+'" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="'+t.a+'"/><rect x="0" y="24" width="100" height="4" fill="'+t.b+'" opacity=".6"/></pattern>';
   return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs>'+pat+'<linearGradient id="'+id+'s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient></defs>'
     + '<path d="M30 10 L42 6 Q50 15 58 6 L70 10 L93 27 L82 43 L72 37 L72 93 L28 93 L28 37 L18 43 L7 27 Z" fill="url(#'+id+')" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>'
@@ -3015,24 +3021,52 @@ function rpFlightMini(fd){
   if(fd.seat) bits.push('seat '+E(fd.seat));
   return bits.join(' · ');
 }
+const RP_IATA = {'sydney':'SYD','new york':'JFK','los angeles':'LAX','las vegas':'LAS','mexico city':'MEX','oaxaca':'OAX','guatemala city':'GUA','lima':'LIM','cusco':'CUZ','la paz':'LPB','uyuni':'UYU','calama':'CJC','santiago':'SCL','buenos aires':'AEP','el calafate':'FTE','puerto iguazú':'IGR','foz do iguacu':'IGU','foz do iguaçu':'IGU','rio de janeiro':'GIG'};
+function rpPlace(t){
+  t = String(t||'').trim();
+  const m = t.match(/\(([A-Z]{3})\)/);
+  const name = t.replace(/\s*\([^)]*\)/g,'').replace(/\s+flight$/i,'').replace(/\s+via\s+.*$/i,'').trim();
+  return {code: m ? m[1] : (RP_IATA[name.toLowerCase()] || name.slice(0,3).toUpperCase()), name: name};
+}
+function rpFlights(){
+  const order = {}; rpItinOrder().forEach(function(d, i){ order[d.id] = i; });
+  const out = [], seen = {};
+  DATA.forEach(function(d){ (d.bookings||[]).forEach(function(b){
+    const t = String(b.title||'');
+    if(!b.fd){
+      if(!/✈/.test(b.cat||'')) return;
+      if(/fee|bag|luggage|shuttle|uber|didi|subte|metro|lime|esim|taxi|transfer|bus|charge|transport/i.test(t)) return;
+      if(!/→|->|<->|\bto\b/.test(t)) return;
+    }
+    let route = t.replace(/^Flight\s+[A-Z0-9]+:\s*/i,'').replace(/^Round-trip flight\s*/i,'').replace(/\s*\(\d.*?\)\s*for .*$/i,'').replace(/\s+for .*$/i,'');
+    const rt = /<->|⇄|round-trip/i.test(t);
+    const parts = route.split(/\s*(?:→|<->|->|\bto\b)\s*/);
+    if(parts.length < 2) return;
+    const f = b.fd && b.fd.departure_airport ? {code: rpIata(b.fd.departure_airport), name: parts[0].trim() || b.fd.departure_airport} : rpPlace(parts[0]);
+    const to = b.fd && b.fd.arrival_airport ? {code: rpIata(b.fd.arrival_airport), name: parts[1].trim() || b.fd.arrival_airport} : rpPlace(parts[1]);
+    const key = f.code+'-'+to.code+(rt?'-rt':'');
+    const item = {b:b, d:d, f:f, t:to, rt:rt, via: (/via\s+([A-Z]{3})/.exec(t)||[])[1], o: (to.code==='SYD' && f.code!=='SYD') ? 1e6 : (order[d.id]||0)*1000 + b.id};
+    if(seen[key]){ const prev = seen[key]; prev.extra = (prev.extra||[]).concat([b]); if(!prev.b.fd && b.fd){ prev.extra = [prev.b].concat(prev.extra.filter(function(x){ return x!==b; })); prev.b = b; } return; }
+    seen[key] = item; out.push(item);
+  }); });
+  return out.sort(function(a,b){ return a.o - b.o; });
+}
 function rpAirHtml(){
-  const all = allBookingsFlat();
-  const passes = all.filter(function(b){ return b.fd; });
-  const flights = all.filter(function(b){ return !b.fd && /✈/.test(b.cat||'') && /→|->|\bto\b|flight/i.test(b.title||'') && !/fee|bag|luggage|shuttle|uber|didi|subte|metro|lime|esim|taxi|transfer|bus/i.test(b.title||''); });
-  if(!passes.length && !flights.length) return '';
+  const fl = rpFlights();
+  if(!fl.length) return '';
   const E = escHtml;
-  const passHtml = passes.map(function(b){
-    const fd = b.fd;
-    const rows = [['Aircraft', fd.aircraft_type], ['Duration', fd.duration], ['Terminals', (fd.departure_terminal||fd.arrival_terminal) ? ((fd.departure_terminal||'—')+' → '+(fd.arrival_terminal||'—')) : ''], ['Seat', fd.seat], ['Baggage', fd.baggage_policy], ['Check-in', fd.checkin_notes], ['Route', fd.route_notes], ['Notes', fd.public_notes], ['Confirmation', fd.confirmation_number]].filter(function(r){ return r[1]; });
-    return '<div class="rp-bp"><div class="top"><span>'+E([fd.airline, fd.flight_number].filter(Boolean).join(' '))+'</span><span>'+(RP_FLAG[b.country]||'')+'</span></div>'
-      + '<div class="mid"><div><b>'+E(rpIata(fd.departure_airport))+'</b><small>'+E(fd.departure_time||'')+'</small></div><i>✈</i><div><b>'+E(rpIata(fd.arrival_airport))+'</b><small>'+E(fd.arrival_time||'')+'</small></div></div>'
-      + '<div class="ports"><span>'+E(fd.departure_airport||'')+'</span><span>'+E(fd.arrival_airport||'')+'</span></div>'
+  const passHtml = fl.map(function(x, i){
+    const b = x.b, fd = b.fd || {};
+    const rows = [['Aircraft', fd.aircraft_type], ['Duration', fd.duration], ['Terminals', (fd.departure_terminal||fd.arrival_terminal) ? ((fd.departure_terminal||'—')+' → '+(fd.arrival_terminal||'—')) : ''], ['Seat', fd.seat], ['Baggage', fd.baggage_policy], ['Check-in', fd.checkin_notes], ['Route', fd.route_notes], ['Notes', fd.public_notes || b.note], ['Confirmation', fd.confirmation_number], ['Booked with', b.provider], ['Cost', b.cost]]
+      .concat((x.extra||[]).map(function(e){ return ['Also paid', (e.title||'')+(e.cost?' · '+e.cost:'')]; })).filter(function(r){ return r[1]; });
+    const carrier = [fd.airline, fd.flight_number].filter(Boolean).join(' ') || (b.provider||'Flight');
+    return '<div class="rp-bp"><div class="top"><span>'+E(carrier)+'</span><span>'+(i+1)+' / '+fl.length+' '+(RP_FLAG[x.d.country]||'')+'</span></div>'
+      + '<div class="mid"><div><b>'+E(x.f.code)+'</b><small>'+E(fd.departure_time||'')+'</small></div><i>'+(x.rt?'⇄':'✈')+'</i><div><b>'+E(x.t.code)+'</b><small>'+E(fd.arrival_time||'')+'</small></div></div>'
+      + '<div class="ports"><span>'+E(x.f.name)+'</span><span>'+E(x.t.name)+(x.via?' · via '+E(x.via):'')+'</span></div>'
       + '<div class="ttl">'+E(b.title||'')+'</div>'
       + '<details><summary>Details</summary>'+rows.map(function(r){ return '<div class="kv"><span>'+r[0]+'</span><p>'+E(r[1])+'</p></div>'; }).join('')+'</details></div>';
   }).join('');
-  const listHtml = flights.length ? '<div class="rp-fl">'+flights.map(function(b){ return '<div class="r"><span>'+(RP_FLAG[b.country]||'✈️')+'</span><b>'+E(b.title)+'</b><em>'+E(b.cost||'')+'</em></div>'; }).join('')+'</div>' : '';
-  return '<section class="rp-sec rp-rv" id="rp-air"><div class="rp-h"><h2>In the air</h2><span>boarding passes</span></div>'
-    + (passHtml ? '<div class="rp-bps">'+passHtml+'</div>' : '') + (listHtml ? '<div class="rp-sub">Other flights booked</div>'+listHtml : '') + '</section>';
+  return '<section class="rp-sec rp-rv" id="rp-air"><div class="rp-h"><h2>In the air</h2><span>'+fl.length+' boarding passes · swipe →</span></div><div class="rp-bps">'+passHtml+'</div></section>';
 }
 
 // ---- paperwork (health, visas, other info) ----
