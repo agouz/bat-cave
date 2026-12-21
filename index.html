@@ -364,6 +364,8 @@ const LIVE_FNS={
   '/smsf/':async()=>{const {data}=await sb.from('smsf_digests').select('digest_date,todo_count,urgent_count').order('digest_date',{ascending:false}).limit(1);
     const d=data&&data[0];if(!d)return null;const u=d.urgent_count||0,td=d.todo_count||0;
     return {t:(u?u+' urgent · ':'')+(td?td+' to-do'+(td>1?'s':''):'All clear')+' · '+ago(daysSince(d.digest_date)),warn:u>0};},
+  '/trips/':async()=>{const [c,l]=await Promise.all([cnt('trip_report',q=>q.eq('kind','chapter')),cnt('trip_lessons')]);
+    return c?{t:'Trip report ✨ '+c+' chapters'+(l?' · '+l+' lessons':'')}:null;},
   '/watchlist/':async()=>{const n=await cnt('watchlist',q=>q.is('watched_at',null));return n==null?null:{t:n?n+' to watch':'Nothing queued'};},
   '/wealth/':async()=>{const {data}=await sb.from('wealth_snapshots').select('snapshot_date').order('snapshot_date',{ascending:false}).limit(1);
     const n=daysSince(data&&data[0]&&data[0].snapshot_date);return n==null?null:{t:'Updated '+ago(n),warn:n>45};}

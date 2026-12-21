@@ -2199,7 +2199,8 @@ async function initDashboard(){
   await loadDiary();
   renderDiary();
   await loadReport();
-  renderReport();
+  if(REPORT.some(function(r){ return r.kind==='chapter'; })) renderReport();
+  else { currentTab = 'itinerary'; showMainTab('itinerary'); }
   renderCosts();
   renderPrep();
   renderOther();
