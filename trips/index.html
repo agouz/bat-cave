@@ -2385,7 +2385,7 @@ function renderReport(){
     + '<h1 class="rp-title">'+E(hero.title)+'</h1>'
     + '<div class="rp-lede">'+E(hero.body)+'</div>'
     + '<div class="rp-route">'+route+'</div>'
-    + '<div class="rp-prov">🗓️ dates being corrected from transactions</div>'
+    + rpRows('note').map(function(n){ return '<div class="rp-prov">'+E(n.emoji||'')+' '+E(n.body||'')+'</div>'; }).join('')
     + '</section>';
 
   html = html.replace('<section class="rp-hero">', '<section class="rp-hero"><canvas class="rp-spark" id="rpSpark"></canvas>');
