@@ -651,6 +651,22 @@
 #rpMenu .g button span{font-size:17px}
 #rpFab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:250;display:flex;align-items:center;gap:8px;min-height:50px;padding:0 18px;border-radius:25px;border:1px solid rgba(212,168,71,.55);background:rgba(15,28,40,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--amber);font:700 14px 'Figtree',sans-serif;box-shadow:0 10px 30px -8px rgba(0,0,0,.7),0 0 20px -6px rgba(212,168,71,.5);cursor:pointer}
 #rpFab span{color:var(--parchment);font-weight:600}
+
+.rp-ls .l p.ev{margin-top:6px;font-size:12.5px;font-style:italic;color:rgba(93,184,154,.85)}
+.rp-ls .l p.ev span{font-style:normal;font-weight:700}
+.rp-top5{display:grid;gap:6px;margin-bottom:12px}
+.rp-top5 .t{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:10px 12px;background:linear-gradient(100deg,rgba(212,168,71,.14),var(--ink-2) 60%);border:1px solid rgba(212,168,71,.25)}
+.rp-top5 .m{font-size:20px;text-align:center;font-family:'Fraunces',serif;font-weight:900;color:var(--amber)}
+.rp-top5 b{display:block;font-size:13.5px;font-weight:600;line-height:1.3}
+.rp-top5 small{font-size:11.5px;color:var(--parchment-dim)}
+.rp-top5 em{font-style:normal;font-family:'Fira Code',monospace;font-size:13px;color:var(--amber)}
+.rp-catf .c{display:grid;grid-template-columns:1fr 70px 112px;gap:8px;align-items:center;min-height:30px;font-size:12.5px;border-bottom:1px solid var(--hairline)}
+.rp-catf .c i{height:6px;background:rgba(255,255,255,.05)}
+.rp-catf .c i b{display:block;height:100%;background:linear-gradient(90deg,#8a6a22,#F7D98B)}
+.rp-catf .c em{font-style:normal;font-family:'Fira Code',monospace;font-size:10.5px;color:var(--parchment-dim);text-align:right}
+#rpSheet .ph{height:84px;margin:0 -18px -20px;background-size:cover;background-position:center;-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent);mask-image:linear-gradient(180deg,#000 30%,transparent);opacity:.75}
+#rpSheet .ph.night{background:radial-gradient(ellipse at 30% 0%,#1d2b55,#0b1226 60%)}
+#rpSheet .grab{position:relative}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
@@ -2587,7 +2603,8 @@ function renderReport(){
       + rpCountryBars(spend, countries)
       + '</div>';
   }
-  html += '<div id="rpLedger"></div></section>';
+  html += rpMoneyExtras();
+  html += '<div class="rp-sub">The ledger</div><div id="rpLedger"></div></section>';
   html += rpAirHtml();
 
   // Jersey wall
@@ -2610,11 +2627,11 @@ function renderReport(){
   const ls = LESSONS || [];
   if(ls.length){
     const cats = []; ls.forEach(function(l){ if(cats.indexOf(l.category)<0) cats.push(l.category); });
-    if(cats.indexOf(RP_LESSON_CAT)<0) RP_LESSON_CAT = cats[0];
+    if(RP_LESSON_CAT!=='All' && cats.indexOf(RP_LESSON_CAT)<0) RP_LESSON_CAT = 'All';
     html += '<section class="rp-sec rp-rv" id="rpLessons"><div class="rp-h"><h2>The lesson book</h2><span>'+ls.length+' lessons</span></div>'
-      + '<div class="rp-cats">'+cats.map(function(c){ return '<button class="'+(c===RP_LESSON_CAT?'on':'')+'" onclick="rpLessonCat(\''+E(c)+'\')">'+E(c)+'</button>'; }).join('')+'</div>'
-      + '<div class="rp-ls">'+ls.filter(function(l){ return l.category===RP_LESSON_CAT; }).map(function(l){
-          return '<div class="l"><b>'+E(l.title)+'</b><p>'+E(l.lesson)+'</p>'+(l.leg ? '<small>'+E(l.leg)+'</small>' : '')+'</div>';
+      + '<div class="rp-cats">'+['All'].concat(cats).map(function(c){ return '<button class="'+(c===RP_LESSON_CAT?'on':'')+'" onclick="rpLessonCat(\''+E(c)+'\')">'+E(c)+(c==='All'?' '+ls.length:' '+ls.filter(function(l){ return l.category===c; }).length)+'</button>'; }).join('')+'</div>'
+      + '<div class="rp-ls">'+ls.filter(function(l){ return RP_LESSON_CAT==='All' || l.category===RP_LESSON_CAT; }).map(function(l){
+          return '<div class="l"><b>'+E(l.title)+'</b><p>'+E(l.lesson)+'</p>'+(l.evidence ? '<p class="ev"><span>Evidence · </span>'+E(l.evidence)+'</p>' : '')+(l.leg ? '<small>'+E(l.leg)+'</small>' : '')+'</div>';
         }).join('')+'</div></section>';
   }
 
@@ -2850,6 +2867,23 @@ function rpItinHtml(){
 
 // ---- money ledger ----
 const RP_LEDGER = {c:'All', t:'All', q:'', n:40};
+function rpMoneyExtras(){
+  const E = escHtml;
+  const all = allBookingsFlat().filter(function(b){ return parseCost(b.cost) > 0; });
+  if(!all.length) return '';
+  const top = all.slice().sort(function(a,b){ return parseCost(b.cost) - parseCost(a.cost); }).slice(0, 5);
+  const medals = ['🥇','🥈','🥉','4','5'];
+  const cats = {};
+  all.forEach(function(b){ const k = String(b.cat||'Other').trim() || 'Other'; if(!cats[k]) cats[k] = {n:0, v:0}; cats[k].n++; cats[k].v += parseCost(b.cost); });
+  const ck = Object.keys(cats).sort(function(a,b){ return cats[b].v - cats[a].v; });
+  const max = cats[ck[0]].v;
+  return '<div class="rp-sub">Biggest spends</div><div class="rp-top5">'+top.map(function(b, i){
+      return '<div class="t"><span class="m">'+medals[i]+'</span><div><b>'+E(b.title||'')+'</b><small>'+(RP_FLAG[b.country]||'')+' '+E(b.provider||'')+'</small></div><em>'+fmtAud(parseCost(b.cost))+'</em></div>';
+    }).join('')+'</div>'
+    + '<details class="rp-fold rp-catf"><summary>Every category <span>'+ck.length+'</span></summary>'+ck.map(function(k){
+      return '<div class="c"><span>'+E(k)+'</span><i><b style="width:'+(cats[k].v/max*100).toFixed(1)+'%"></b></i><em>'+fmtAud(cats[k].v)+' · '+cats[k].n+'</em></div>';
+    }).join('')+'</details>';
+}
 function rpTypeOf(cat){
   const c = String(cat||'');
   for(let i=0;i<RP_SPEND.length;i++){ if(RP_SPEND[i][2].test(c)) return RP_SPEND[i][0]; }
@@ -2984,7 +3018,8 @@ function rpOpenLeg(id){
   const lHtml = lessons.length ? '<div class="rp-sub">Lessons from here</div>'+lessons.map(function(l){ return '<div class="rp-pc" style="--acc:#5DB89A"><div><b>💡 '+E(l.title)+'</b><p>'+E(l.lesson)+'</p></div></div>'; }).join('') : '';
   let sh = document.getElementById('rpSheet');
   if(!sh){ sh = document.createElement('div'); sh.id = 'rpSheet'; document.body.appendChild(sh); }
-  sh.innerHTML = '<div class="bg" onclick="rpCloseLeg()"></div><div class="card" style="--acc:'+acc+'"><div class="grab"></div>'
+  const img = RP_BG[d.country] ? '<div class="ph" style="background-image:url(bg-'+RP_BG[d.country]+'.jpg)"></div>' : '<div class="ph night"></div>';
+  sh.innerHTML = '<div class="bg" onclick="rpCloseLeg()"></div><div class="card" style="--acc:'+acc+'">'+img+'<div class="grab"></div>'
     + '<div class="hd"><div><div class="k">'+(RP_FLAG[d.country]||'')+' '+E(d.country)+' · '+E(d.dates||'')+'</div><h3>'+E(rpCleanLoc(d.loc))+'</h3>'+rpStatusTag(rpIsDropped(d)?'dropped':d.status)+'</div><button class="x" onclick="rpCloseLeg()" aria-label="Close">×</button></div>'
     + '<div class="bd">'+plan+notes+need+lHtml+bkHtml+'</div></div>';
   sh.classList.add('on');
