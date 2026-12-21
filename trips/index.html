@@ -730,6 +730,10 @@
 .rp-cal .g button span{position:absolute;top:-6px;left:-4px;font-size:12px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .rp-cal .g button b{position:absolute;bottom:-5px;right:-3px;font-size:12px}
 .rp-cal-n{margin:10px 0 0;font-size:11.5px;color:var(--parchment-dim)}
+
+body.mh .rpm,body.mh :is(.rp-spend .tot b,.rp-perday b,.rp-cb .v,.rp-top5 em,.rp-catf em,.rp-lg .v,.rp-lg-sum b,.rp-it .n,.rp-spent b,.rp-bp .kv.cost p,.rp-fl em,.rp-tag.money,.rp-sub .money){filter:blur(7px);opacity:.75;cursor:pointer;-webkit-user-select:none;user-select:none;transition:filter .3s,opacity .3s}
+.rpm,.rp-spend .tot b{transition:filter .3s,opacity .3s}
+.rp-eye{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;margin:0 0 10px;background:rgba(212,168,71,.08);border:1px dashed rgba(212,168,71,.4);color:var(--amber);font:600 12.5px 'Figtree',sans-serif;cursor:pointer}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
@@ -2624,7 +2628,7 @@ function renderReport(){
   // Full itinerary, money, flights
   html += rpItinHtml();
   html += rpCalHtml();
-  html += '<section class="rp-sec rp-rv" id="rp-money"><div class="rp-h"><h2>The money</h2><span>every transaction</span></div>';
+  html += '<section class="rp-sec rp-rv" id="rp-money"><div class="rp-h"><h2>The money</h2><span>every transaction</span></div><button class="rp-eye" onclick="rpToggleMoney()"></button>';
   if(spend.total > 0){
     const keys = RP_SPEND.map(function(x){ return x[0]; }).concat(['Other']).filter(function(k){ return spend.by[k]; });
     const col = function(k){ const f = RP_SPEND.find(function(x){ return x[0]===k; }); return f ? f[1] : '#7A7468'; };
@@ -2678,6 +2682,7 @@ function renderReport(){
   el.innerHTML = html;
   rpRenderLedger();
   rpEnsureFab();
+  rpMoneyLabel();
   rpAnimate(el);
   rpDrawMap();
   rpWatchNav();
@@ -3171,7 +3176,7 @@ function rpAirHtml(){
       + '<div class="mid"><div><b>'+E(x.f.code)+'</b><small>'+E(fd.departure_time||'')+'</small></div><i>'+(x.rt?'⇄':'✈')+'</i><div><b>'+E(x.t.code)+'</b><small>'+E(fd.arrival_time||'')+'</small></div></div>'
       + '<div class="ports"><span>'+E(x.f.name)+'</span><span>'+E(x.t.name)+(x.via?' · via '+E(x.via):'')+'</span></div>'
       + '<div class="ttl">'+E(b.title||'')+'</div>'
-      + '<details><summary>Details</summary>'+rows.map(function(r){ return '<div class="kv"><span>'+r[0]+'</span><p>'+E(r[1])+'</p></div>'; }).join('')+'</details></div>';
+      + '<details><summary>Details</summary>'+rows.map(function(r){ return '<div class="kv'+(/Cost|Also paid/.test(r[0])?' cost':'')+'"><span>'+r[0]+'</span><p>'+E(r[1])+'</p></div>'; }).join('')+'</details></div>';
   }).join('');
   return '<section class="rp-sec rp-rv" id="rp-air"><div class="rp-h"><h2>In the air</h2><span>'+fl.length+' boarding passes · swipe →</span></div><div class="rp-bps">'+passHtml+'</div></section>';
 }
@@ -3237,7 +3242,7 @@ function rpOpenLeg(id, nav){
   const bk = d.bookings || [];
   const bkTotal = bk.reduce(function(s,b){ return s + parseCost(b.cost); }, 0);
   const nts = rpNights()[d.id] || 0;
-  const bkHtml = bk.length ? '<div class="rp-sub">Spent here · '+fmtAud(bkTotal)+'</div><div class="rp-lg">'+bk.map(function(b){
+  const bkHtml = bk.length ? '<div class="rp-sub">Spent here · <span class="money">'+fmtAud(bkTotal)+'</span></div><div class="rp-lg">'+bk.map(function(b){
       return '<div class="r"><span class="e">'+E(String(b.cat||'').split(' ')[0]||'•')+'</span><div class="m"><b>'+E(b.title||'')+'</b><small>'+[E(b.provider||''),E(b.status||'')].filter(Boolean).join(' · ')+'</small>'+(b.note?'<p>'+E(b.note)+'</p>':'')+(b.fd?'<div class="fd">'+rpFlightMini(b.fd)+'</div>':'')+'</div><span class="v">'+E(b.cost||'—')+'</span></div>';
     }).join('')+'</div>' : '';
   const need = d.booking && d.booking.trim() && d.booking.trim()!=='—' ? '<div class="rp-sub">Was still to book</div><div class="rp-txt dim">'+E(d.booking)+'</div>' : '';
@@ -3248,7 +3253,7 @@ function rpOpenLeg(id, nav){
   if(!sh){ sh = document.createElement('div'); sh.id = 'rpSheet'; document.body.appendChild(sh); }
   const img = RP_BG[d.country] ? '<div class="ph" style="background-image:url(bg-'+RP_BG[d.country]+'.jpg)"></div>' : '<div class="ph night"></div>';
   sh.innerHTML = '<div class="bg" onclick="rpCloseLeg()"></div><div class="card" style="--acc:'+acc+'">'+img+'<div class="grab"></div>'
-    + '<div class="hd"><div><div class="k">'+(RP_FLAG[d.country]||'')+' '+E(d.country)+' · '+E(d.dates||'')+'</div><h3>'+E(rpCleanLoc(d.loc))+'</h3>'+rpStatusTag(rpIsDropped(d)?'dropped':d.status)+(nts ? ' <em class="rp-tag">'+nts+' night'+(nts===1?'':'s')+(bkTotal ? ' · '+fmtAud(bkTotal/nts)+'/night' : '')+'</em>' : '')+(d.priority ? ' <em class="rp-tag">planning priority '+E(d.priority)+'</em>' : '')+'</div><button class="x" onclick="rpCloseLeg()" aria-label="Close">×</button></div>'
+    + '<div class="hd"><div><div class="k">'+(RP_FLAG[d.country]||'')+' '+E(d.country)+' · '+E(d.dates||'')+'</div><h3>'+E(rpCleanLoc(d.loc))+'</h3>'+rpStatusTag(rpIsDropped(d)?'dropped':d.status)+(nts ? ' <em class="rp-tag">'+nts+' night'+(nts===1?'':'s')+'</em>'+(bkTotal ? ' <em class="rp-tag money">'+fmtAud(bkTotal/nts)+'/night</em>' : '') : '')+(d.priority ? ' <em class="rp-tag">planning priority '+E(d.priority)+'</em>' : '')+'</div><button class="x" onclick="rpCloseLeg()" aria-label="Close">×</button></div>'
     + '<div class="bd">'+plan+notes+need+lHtml+bkHtml+'</div>'+rpLegNav(d)+'</div>';
   const was = sh.classList.contains('on');
   sh.classList.add('on');
@@ -3285,8 +3290,8 @@ function rpOpenMenu(){
   if(!m){ m = document.createElement('div'); m.id = 'rpMenu'; document.body.appendChild(m); }
   m.innerHTML = '<div class="bg" onclick="rpCloseMenu()"></div><div class="card"><input class="rp-q" type="search" placeholder="Search the whole trip…" oninput="rpSearch(this.value)"><div id="rpSr"></div><div class="k">Jump to</div><div class="g">'
     + RP_SECTIONS.filter(function(x){ return document.getElementById(x[0]); }).map(function(x){ return '<button onclick="rpGo(\''+x[0]+'\')"><span>'+x[1]+'</span>'+x[2]+'</button>'; }).join('')
-    + '</div><a class="rp-back" href="https://agouz.github.io/bat-cave/">‹ Back to the Bat Cave</a></div>';
-  m.classList.add('on');
+    + '</div><button class="rp-eye" style="margin-top:12px" onclick="rpToggleMoney()"></button><a class="rp-back" href="https://agouz.github.io/bat-cave/">‹ Back to the Bat Cave</a></div>';
+  m.classList.add('on'); rpMoneyLabel();
 }
 function rpSearch(q){
   const out = document.getElementById('rpSr'); if(!out) return;
@@ -3337,6 +3342,55 @@ function rpEnsureFab(){
   const b = document.createElement('button'); b.id = 'rpFab'; b.setAttribute('aria-label','Sections'); b.innerHTML = '☰<span>Sections</span>'; b.onclick = rpOpenMenu;
   document.body.appendChild(b);
 }
+
+/* ============ PRIVACY: money hidden by default ============ */
+const RP_MASK_SEL = '.rpm,.rp-spend .tot b,.rp-perday b,.rp-cb .v,.rp-top5 em,.rp-catf em,.rp-lg .v,.rp-lg-sum b,.rp-it .n,.rp-spent b,.rp-bp .kv.cost p,.rp-fl em,.rp-tag.money,.rp-sub .money';
+const RP_MONEY_RE = /((?:US\$|AU\$|A\$|\$|AUD\s?|USD\s?|MXN\s?|BOB\s?|CLP\s?|COP\s?|PEN\s?|BRL\s?|R\$\s?|S\/\s?|Q\s?)\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s?(?:AUD|USD|MXN|BOB|CLP|COP|PEN|BRL|soles|pesos|reais)\b)/g;
+let RP_HIDE_TIMER = 0;
+function rpMoneyHidden(){ return document.body.classList.contains('mh'); }
+function rpHideMoney(){ document.body.classList.add('mh'); rpMoneyLabel(); }
+function rpShowMoney(){
+  document.body.classList.remove('mh'); rpMoneyLabel();
+  clearTimeout(RP_HIDE_TIMER); RP_HIDE_TIMER = setTimeout(rpHideMoney, 3*60*1000); // hide again after 3 minutes
+}
+function rpToggleMoney(){ if(rpMoneyHidden()) rpShowMoney(); else rpHideMoney(); }
+function rpMoneyLabel(){
+  document.querySelectorAll('.rp-eye').forEach(function(b){ b.innerHTML = rpMoneyHidden() ? '🙈 Amounts hidden · tap any to show' : '👁 Showing amounts · tap to hide'; });
+}
+function rpMaskScan(root){
+  const w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, {acceptNode: function(n){
+    const p = n.parentElement;
+    if(!p || p.closest('script,style,textarea,input,.rpm') || p.closest(RP_MASK_SEL)) return NodeFilter.FILTER_REJECT;
+    RP_MONEY_RE.lastIndex = 0;
+    return RP_MONEY_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+  }});
+  const nodes = []; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(function(n){
+    const f = document.createDocumentFragment(), t = n.nodeValue; let last = 0, m;
+    RP_MONEY_RE.lastIndex = 0;
+    while((m = RP_MONEY_RE.exec(t))){
+      if(m.index > last) f.appendChild(document.createTextNode(t.slice(last, m.index)));
+      const sp = document.createElement('span'); sp.className = 'rpm'; sp.textContent = m[0]; f.appendChild(sp);
+      last = m.index + m[0].length;
+    }
+    if(last < t.length) f.appendChild(document.createTextNode(t.slice(last)));
+    n.parentNode.replaceChild(f, n);
+  });
+}
+(function(){
+  document.body.classList.add('mh'); // hidden on every open
+  let q = 0;
+  const run = function(){ q = 0; ['tab-report','rpSheet','rpMenu'].forEach(function(id){ const el = document.getElementById(id); if(el) rpMaskScan(el); }); };
+  new MutationObserver(function(){ if(!q) q = requestAnimationFrame(run); }).observe(document.body, {childList:true, subtree:true});
+  // tapping a hidden amount reveals all amounts (and does nothing else)
+  document.addEventListener('click', function(e){
+    if(!rpMoneyHidden()) return;
+    const t = e.target.closest && e.target.closest(RP_MASK_SEL);
+    if(!t) return;
+    e.preventDefault(); e.stopPropagation(); rpShowMoney();
+  }, true);
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) rpHideMoney(); });
+})();
 </script>
 </body>
 </html>
