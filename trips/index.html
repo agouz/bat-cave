@@ -473,7 +473,37 @@
 .rp-end small{display:block;margin-top:6px;font-family:'Fira Code',monospace;font-style:normal;font-size:10px;letter-spacing:.2em;color:var(--parchment-dim);text-transform:uppercase}
 .rp-rv{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
 .rp-rv.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
+
+.rp-map{position:relative;margin:0 0 0;height:440px;background:radial-gradient(ellipse at 50% 40%,rgba(93,184,154,.08),transparent 70%),var(--ink);border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline);overflow:hidden}
+.rp-map svg{width:100%;height:100%;display:block}
+.rp-map .land{fill:#162231;stroke:#0b141d;stroke-width:.6}
+.rp-map .land.v{fill:rgba(212,168,71,.0);transition:fill 1s ease}
+.rp-map.in .land.v{fill:rgba(212,168,71,.42)}
+.rp-map .grat{fill:none;stroke:rgba(242,232,208,.05);stroke-width:.5}
+.rp-map .trail{fill:none;stroke:#F7D98B;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(247,217,139,.8))}
+.rp-map .trail2{fill:none;stroke:#75AADB;stroke-width:2;stroke-dasharray:4 4;opacity:0;transition:opacity .6s}
+.rp-map.done .trail2{opacity:1}
+.rp-map .dot{fill:#fff;stroke:var(--amber);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center}
+.rp-map .dot.on{opacity:1;animation:rpPop .45s cubic-bezier(.3,1.6,.5,1) both}
+.rp-map .plane{font-size:16px;opacity:0}
+.rp-map-cap{position:absolute;left:16px;right:16px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.rp-map-cap b{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:22px;color:var(--parchment);text-shadow:0 2px 10px #000}
+.rp-map-cap span{font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.14em;color:var(--amber);text-transform:uppercase;text-align:right}
+.rp-map .replay{position:absolute;right:12px;top:12px;min-height:36px;padding:0 12px;background:rgba(8,16,26,.7);border:1px solid rgba(212,168,71,.4);color:var(--amber);font:600 12px 'Figtree',sans-serif;cursor:pointer}
+.rp-aw{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 14px;margin:0 -16px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.rp-aw::-webkit-scrollbar{display:none}
+.rp-aw .a{flex:0 0 72%;scroll-snap-align:center;position:relative;overflow:hidden;padding:18px 16px 16px;min-height:176px;display:flex;flex-direction:column;justify-content:space-between;
+  background:linear-gradient(150deg,#2a2112 0%,#14100a 55%,#0d1520 100%);border:1px solid rgba(212,168,71,.45);box-shadow:inset 0 0 0 1px rgba(255,243,207,.06),0 12px 30px -12px rgba(212,168,71,.35)}
+.rp-aw .a::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:0;background:linear-gradient(90deg,transparent,rgba(255,243,207,.16),transparent);animation:rpSheen 4.5s ease-in-out infinite}
+.rp-aw .a .e{font-size:38px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.rp-aw .a small{display:block;font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:12px 0 4px}
+.rp-aw .a b{display:block;font-family:'Fraunces',serif;font-style:italic;font-size:19px;line-height:1.2;color:#fff}
+.rp-aw .a .fl{position:absolute;right:14px;top:14px;font-size:18px;opacity:.85}
+.rp-fnav{position:sticky;top:-16px;z-index:20;display:flex;gap:4px;justify-content:space-between;padding:8px 12px;margin:24px 0 0;background:rgba(8,16,26,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--hairline)}
+.rp-fnav button{flex:1;min-height:40px;background:none;border:none;font-size:22px;cursor:pointer;opacity:.5;transition:opacity .2s,transform .2s;border-bottom:2px solid transparent}
+.rp-fnav button.on{opacity:1;transform:scale(1.12);border-bottom-color:var(--amber)}
+body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
 </head>
 <body>
@@ -2313,6 +2343,8 @@ function renderReport(){
     + '<div class="rp-prov">🗓️ dates being corrected from transactions</div>'
     + '</section>';
 
+  html += '<section class="rp-map" id="rpMap"><svg id="rpMapSvg"></svg><button class="replay" onclick="rpReplay()">↻ Replay</button><div class="rp-map-cap"><b>The route</b><span id="rpMapCap"></span></div></section>';
+
   // By the numbers
   const stats = rpRows('stat');
   html += '<section class="rp-sec rp-rv"><div class="rp-h"><h2>By the numbers</h2><span>the whole trip</span></div><div class="rp-stats">'
@@ -2331,8 +2363,17 @@ function renderReport(){
   }
   html += '</section>';
 
+  // Awards
+  const aws = rpRows('award');
+  if(aws.length){
+    html += '<section class="rp-sec rp-rv"><div class="rp-h"><h2>The awards</h2><span>swipe →</span></div><div class="rp-aw">'
+      + aws.map(function(a){ return '<div class="a" onclick="rpJump(\''+E(a.country||'')+'\')"><span class="fl">'+(RP_FLAG[a.country]||'')+'</span><span class="e">'+E(a.emoji||'')+'</span><div><small>'+E(a.title)+'</small><b>'+E(a.body)+'</b></div></div>'; }).join('')
+      + '</div></section>';
+  }
+
   // Chapters
-  html += '<section class="rp-sec"><div class="rp-h rp-rv"><h2>Country by country</h2><span>'+countries.length+' chapters</span></div>';
+  html += '<nav class="rp-fnav" id="rpFnav">'+countries.map(function(c){ return '<button data-c="'+E(c)+'" onclick="rpJump(\''+E(c)+'\')" aria-label="'+E(c)+'">'+(RP_FLAG[c]||'')+'</button>'; }).join('')+'</nav>';
+  html += '<section class="rp-sec" style="margin-top:18px"><div class="rp-h rp-rv"><h2>Country by country</h2><span>'+countries.length+' chapters</span></div>';
   chapters.forEach(function(ch, i){
     const c = ch.country;
     const seen = {};
@@ -2407,11 +2448,94 @@ function renderReport(){
   html += '<div class="rp-end">Hasta la próxima.<small>the full plan lives in Journey · tap any 📍</small></div>';
   el.innerHTML = html;
   rpAnimate(el);
+  rpDrawMap();
+  rpWatchNav();
+}
+
+const RP_GEO = {'santiago':[-70.67,-33.45],'san pedro':[-68.2,-22.91],'buenos aires':[-58.38,-34.6]};
+let RP_MAP_RUN = 0;
+async function rpDrawMap(){
+  const wrap = document.getElementById('rpMap');
+  if(!wrap) return;
+  if(typeof d3 === 'undefined' || typeof topojson === 'undefined'){ setTimeout(rpDrawMap, 200); return; }
+  if(!window.RP_WORLD){
+    try{ window.RP_WORLD = await (await fetch('map-countries-110m.json')).json(); }catch(e){ wrap.style.display = 'none'; return; }
+  }
+  const world = window.RP_WORLD;
+  const feats = topojson.feature(world, world.objects.countries).features;
+  // route points in trip order
+  const pts = [];
+  const add = function(lng, lat, name){ const L = pts[pts.length-1]; if(L && Math.abs(L[0]-lng)<.05 && Math.abs(L[1]-lat)<.05) return; pts.push([+lng, +lat, name]); };
+  const live = DATA.filter(function(d){ return !rpIsDropped(d) && !rpIsTransit(d) && !rpIsEncore(d); });
+  live.forEach(function(d){
+    if(d.lat != null && d.lng != null){ add(d.lng, d.lat, d.loc); return; }
+    const l = String(d.loc||'').toLowerCase();
+    Object.keys(RP_GEO).forEach(function(k){ if(l.indexOf(k)>=0) add(RP_GEO[k][0], RP_GEO[k][1], k); });
+  });
+  const tail = [];
+  if(DATA.some(rpIsEncore)){ tail.push(pts[pts.length-1], [RP_GEO['santiago'][0],RP_GEO['santiago'][1],'santiago'], [RP_GEO['buenos aires'][0],RP_GEO['buenos aires'][1],'buenos aires'], [RP_GEO['santiago'][0],RP_GEO['santiago'][1],'santiago']); }
+  const W = wrap.clientWidth || 393, H = wrap.clientHeight || 440;
+  const all = pts.concat(tail);
+  const proj = d3.geoMercator().fitExtent([[28,30],[W-28,H-46]], {type:'MultiPoint', coordinates: all.map(function(p){ return [p[0],p[1]]; })});
+  const path = d3.geoPath(proj);
+  const svg = d3.select('#rpMapSvg').attr('viewBox','0 0 '+W+' '+H);
+  svg.selectAll('*').remove();
+  svg.append('path').attr('class','grat').attr('d', path(d3.geoGraticule().step([10,10])()));
+  const visited = {}; Object.keys(COUNTRY_ISO).forEach(function(k){ visited[k] = 1; }); visited['858'] = 1; // Uruguay day trip
+  svg.append('g').selectAll('path').data(feats).join('path')
+    .attr('class', function(d){ return 'land' + (visited[d.id] ? ' v' : ''); }).attr('d', path);
+  const line = d3.line().curve(d3.curveCatmullRom.alpha(.5)).x(function(p){ return proj([p[0],p[1]])[0]; }).y(function(p){ return proj([p[0],p[1]])[1]; });
+  const trail = svg.append('path').attr('class','trail').attr('d', line(pts));
+  const trail2 = tail.length ? svg.append('path').attr('class','trail2').attr('d', line(tail)) : null;
+  const dots = svg.append('g').selectAll('circle').data(pts).join('circle').attr('class','dot').attr('r',3.6)
+    .attr('cx', function(p){ return proj([p[0],p[1]])[0]; }).attr('cy', function(p){ return proj([p[0],p[1]])[1]; });
+  const cap = document.getElementById('rpMapCap');
+  if(cap) cap.textContent = pts.length + ' stops' + (tail.length ? ' + the encore' : '');
+  wrap._play = function(){
+    const run = ++RP_MAP_RUN;
+    wrap.classList.remove('in','done');
+    dots.classed('on', false);
+    const node = trail.node(), len = node.getTotalLength();
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dur = reduce ? 0 : 4200;
+    const stops = pts.map(function(p){ const xy = proj([p[0],p[1]]); return xy; });
+    let si = 0;
+    trail.attr('stroke-dasharray', len+' '+len).attr('stroke-dashoffset', len);
+    requestAnimationFrame(function(){ wrap.classList.add('in'); });
+    const t0 = performance.now();
+    (function step(t){
+      if(run !== RP_MAP_RUN) return;
+      const p = dur ? Math.min(1, (t-t0)/dur) : 1;
+      const e = p<.5 ? 2*p*p : 1-Math.pow(-2*p+2,2)/2;
+      trail.attr('stroke-dashoffset', len*(1-e));
+      const at = node.getPointAtLength(len*e);
+      while(si < stops.length && Math.hypot(stops[si][0]-at.x, stops[si][1]-at.y) < 6){ dots.filter(function(d,i){ return i===si; }).classed('on', true); si++; }
+      if(p < 1) requestAnimationFrame(step);
+      else { dots.classed('on', true); wrap.classList.add('done'); }
+    })(t0);
+  };
+  if('IntersectionObserver' in window){
+    const io = new IntersectionObserver(function(es){ if(es[0].isIntersecting){ wrap._play(); io.disconnect(); } }, {root: document.getElementById('mainContent'), threshold: .35});
+    io.observe(wrap);
+  } else wrap._play();
+}
+function rpReplay(){ const w = document.getElementById('rpMap'); if(w && w._play) w._play(); }
+function rpWatchNav(){
+  const nav = document.getElementById('rpFnav'); if(!nav || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(function(es){
+    es.forEach(function(en){
+      if(en.isIntersecting){
+        const c = en.target.id.slice(3);
+        nav.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-c')===c); });
+      }
+    });
+  }, {root: document.getElementById('mainContent'), rootMargin: '-45% 0px -50% 0px'});
+  document.querySelectorAll('#tab-report .rp-ch').forEach(function(n){ io.observe(n); });
 }
 
 function rpToggleMore(c){ RP_SHOW_ALL[c] = !RP_SHOW_ALL[c]; const y = document.getElementById('mainContent').scrollTop; renderReport(); rpRevealAll(); document.getElementById('mainContent').scrollTop = y; }
 function rpLessonCat(c){ RP_LESSON_CAT = c; const y = document.getElementById('mainContent').scrollTop; renderReport(); rpRevealAll(); document.getElementById('mainContent').scrollTop = y; }
-function rpJump(c){ const t = document.getElementById('rp-'+c); if(t) t.scrollIntoView({behavior:'smooth', block:'start'}); }
+function rpJump(c){ const t = document.getElementById('rp-'+c); const m = document.getElementById('mainContent'); if(!t || !m) return; const nav = document.getElementById('rpFnav'); const off = (nav ? nav.offsetHeight : 0) + (parseFloat(getComputedStyle(m).paddingTop)||0) - 16 + 6; m.scrollTo({top: t.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - off, behavior:'smooth'}); }
 function rpRevealAll(){ document.querySelectorAll('#tab-report .rp-rv').forEach(function(n){ n.classList.add('in'); rpFire(n); }); }
 
 function rpCountUp(node){
