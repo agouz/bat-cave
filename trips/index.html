@@ -514,6 +514,14 @@
 .rp-done span{font-size:34px}
 .rp-done b{display:block;font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:24px;color:var(--amber)}
 .rp-done small{font-size:13px;color:rgba(242,232,208,.75)}
+
+.rp-lsb{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 32px);margin:12px 16px 0;min-height:44px;padding:0 14px;background:rgba(93,184,154,.08);border:1px solid rgba(93,184,154,.3);color:var(--jade);font:600 13px 'Figtree',sans-serif;cursor:pointer;text-align:left}
+.rp-lsb.on{background:rgba(93,184,154,.16)}
+.rp-lsb i{font-style:normal}
+.rp-lsin{padding:8px 16px 0}
+.rp-lsin .l{background:rgba(8,16,26,.7)}
+.rp-lsin .l small{font-family:'Figtree',sans-serif;font-style:italic;font-size:12.5px;letter-spacing:0;line-height:1.45;color:rgba(93,184,154,.85)}
+.rp-lsin .l small::before{content:'Evidence · ';font-style:normal;font-weight:700}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
@@ -2302,6 +2310,7 @@ const RP_SPEND = [
 let REPORT = [];
 let RP_LESSON_CAT = 'Personal';
 let RP_SHOW_ALL = {};
+let RP_LS_OPEN = {};
 
 async function loadReport(){
   try{ REPORT = await sb('trip_report?select=*&order=sort_order.asc,id.asc') || []; }
@@ -2409,6 +2418,7 @@ function renderReport(){
       bg = '<div class="bg night">'+st+'</div>';
     }
     const cs = spend.byCountry[c];
+    const cls = (LESSONS||[]).filter(function(l){ return String(l.leg||'').indexOf(c) >= 0; });
     html += '<article class="rp-ch rp-rv" id="rp-'+E(c)+'">'+bg
       + '<div class="rp-top"><div class="rp-num"><span class="fl">'+(RP_FLAG[c]||'')+'</span>Chapter '+(i+1)+' · '+E(c)+'</div>'
       + '<h3>'+E(ch.title)+'</h3></div>'
@@ -2418,6 +2428,8 @@ function renderReport(){
           return '<div class="h" style="transition-delay:'+(.15+j*.08)+'s"><div class="e">'+E(h.emoji||'')+'</div><div><b>'+E(h.title)+'</b><p>'+E(h.body)+'</p></div></div>';
         }).join('')+'</div>'
       + (hls.length > 4 ? '<button class="rp-more" onclick="rpToggleMore(\''+E(c)+'\')">'+(showAll ? 'Show fewer' : 'All '+hls.length+' highlights')+'</button>' : '')
+      + (cls.length ? '<button class="rp-lsb'+(RP_LS_OPEN[c]?' on':'')+'" onclick="rpToggleLs(\''+E(c)+'\')">💡 '+cls.length+' lesson'+(cls.length===1?'':'s')+' learned here <i>'+(RP_LS_OPEN[c]?'▴':'▾')+'</i></button>'
+          + (RP_LS_OPEN[c] ? '<div class="rp-ls rp-lsin">'+cls.map(function(l){ return '<div class="l"><b>'+E(l.title)+'</b><p>'+E(l.lesson)+'</p>'+(l.evidence ? '<small>'+E(l.evidence)+'</small>' : '')+'</div>'; }).join('')+'</div>' : '') : '')
       + '<div class="rp-foot"><span>'+legs.length+' stop'+(legs.length===1?'':'s')+'</span>'+(cs ? '<span>spent <b>'+fmtAud(cs)+'</b></span>' : '')+'</div>'
       + '</article>';
   });
@@ -2581,6 +2593,7 @@ function rpCountryBars(spend, countries){
     return '<div class="r" onclick="rpJump(\''+escHtml(r[0])+'\')"><span class="f">'+(RP_FLAG[r[0]]||'')+'</span><span class="t"><i data-w="'+(r[1]/max*100).toFixed(1)+'"></i></span><span class="v">'+fmtAud(r[1])+'</span></div>';
   }).join('') + '</div>';
 }
+function rpToggleLs(c){ RP_LS_OPEN[c] = !RP_LS_OPEN[c]; const y = document.getElementById('mainContent').scrollTop; renderReport(); rpRevealAll(); document.getElementById('mainContent').scrollTop = y; }
 function rpToggleMore(c){ RP_SHOW_ALL[c] = !RP_SHOW_ALL[c]; const y = document.getElementById('mainContent').scrollTop; renderReport(); rpRevealAll(); document.getElementById('mainContent').scrollTop = y; }
 function rpLessonCat(c){ RP_LESSON_CAT = c; const y = document.getElementById('mainContent').scrollTop; renderReport(); rpRevealAll(); document.getElementById('mainContent').scrollTop = y; }
 function rpJump(c){ const t = document.getElementById('rp-'+c); const m = document.getElementById('mainContent'); if(!t || !m) return; const nav = document.getElementById('rpFnav'); const off = (nav ? nav.offsetHeight : 0) + (parseFloat(getComputedStyle(m).paddingTop)||0) - 16 + 6; m.scrollTo({top: t.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - off, behavior:'smooth'}); }
