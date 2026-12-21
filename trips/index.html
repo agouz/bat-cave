@@ -2928,7 +2928,7 @@ function rpItinHtml(){
 }
 
 // ---- money ledger ----
-const RP_LEDGER = {c:'All', t:'All', q:'', n:40};
+const RP_LEDGER = {c:'All', t:'All', q:'', n:12};
 function rpMoneyExtras(){
   const E = escHtml;
   const all = allBookingsFlat().filter(function(b){ return parseCost(b.cost) > 0; });
@@ -2960,9 +2960,9 @@ function rpChapterSpendBar(c){
   return '<div class="rp-csb" onclick="rpLedgerFor(\''+escHtml(c)+'\')"><div class="b">'+keys.map(function(k){ return '<i style="flex:'+by[k].toFixed(0)+';background:'+col(k)+'" title="'+escHtml(k)+'"></i>'; }).join('')+'</div>'
     + '<div class="l">'+keys.map(function(k){ return '<span><em style="background:'+col(k)+'"></em>'+escHtml(k)+' '+Math.round(by[k]/tot*100)+'%</span>'; }).join('')+'</div></div>';
 }
-function rpLedgerFor(c){ RP_LEDGER.c = c; RP_LEDGER.t = 'All'; RP_LEDGER.q = ''; RP_LEDGER.n = 40; rpRenderLedger(); rpGo('rp-money'); }
-function rpLedgerSet(k, v){ RP_LEDGER[k] = v; RP_LEDGER.n = 40; rpRenderLedger(); }
-function rpLedgerMore(){ RP_LEDGER.n += 60; rpRenderLedger(); }
+function rpLedgerFor(c){ RP_LEDGER.c = c; RP_LEDGER.t = 'All'; RP_LEDGER.q = ''; RP_LEDGER.n = 12; rpRenderLedger(); rpGo('rp-money'); }
+function rpLedgerSet(k, v){ RP_LEDGER[k] = v; RP_LEDGER.n = 12; rpRenderLedger(); }
+function rpLedgerMore(){ RP_LEDGER.n += 40; rpRenderLedger(); }
 function rpRenderLedger(){
   const el = document.getElementById('rpLedger'); if(!el) return;
   const E = escHtml;
@@ -2980,7 +2980,7 @@ function rpRenderLedger(){
   const chip = function(k, v, label){ return '<button class="'+(RP_LEDGER[k]===v?'on':'')+'" onclick="rpLedgerSet(\''+k+'\',\''+E(v)+'\')">'+label+'</button>'; };
   let html = '<div class="rp-lg-f"><div class="rp-cats">'+chip('c','All','All')+countries.map(function(c){ return chip('c', c, (RP_FLAG[c]||'🌐')+' '+E(c)); }).join('')+'</div>'
     + '<div class="rp-cats">'+chip('t','All','Everything')+types.map(function(t){ return chip('t', t, E(t)); }).join('')+'</div>'
-    + '<input class="rp-q" type="search" placeholder="Search transactions…" value="'+E(RP_LEDGER.q)+'" oninput="RP_LEDGER.q=this.value;RP_LEDGER.n=40;clearTimeout(window._rpq);window._rpq=setTimeout(function(){rpRenderLedger();var i=document.querySelector(\'.rp-q\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)"></div>'
+    + '<input class="rp-q" type="search" placeholder="Search transactions…" value="'+E(RP_LEDGER.q)+'" oninput="RP_LEDGER.q=this.value;RP_LEDGER.n=12;clearTimeout(window._rpq);window._rpq=setTimeout(function(){rpRenderLedger();var i=document.querySelector(\'.rp-q\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)"></div>'
     + '<div class="rp-lg-sum"><b>'+fmtAud(total)+'</b><span>'+list.length+' of '+all.length+' transactions</span></div>';
   html += '<div class="rp-lg">'+list.slice(0, RP_LEDGER.n).map(function(b){
     const fd = b.fd ? '<div class="fd">'+rpFlightMini(b.fd)+'</div>' : '';
