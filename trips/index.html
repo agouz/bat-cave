@@ -538,6 +538,11 @@
 .rp-aw .a{transition:transform .25s ease}
 .rp-aw .a:active{transform:scale(.97) rotate(-1deg)}
 @media (prefers-reduced-motion:reduce){.rp-ch .rp-stamp{animation:none;opacity:.85;transform:rotate(var(--rot))}}
+
+.rp-ch{border-color:color-mix(in srgb,var(--acc,#D4A847) 45%,transparent);box-shadow:0 18px 50px -28px var(--acc,#D4A847)}
+.rp-ch .rp-hl .h{border-left-color:var(--acc,#D4A847)}
+.rp-ch .rp-chips button{border-color:color-mix(in srgb,var(--acc,#D4A847) 60%,transparent)}
+.rp-ch h3{background:linear-gradient(100deg,#fff 0%,#fff 55%,var(--acc,#D4A847) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 14px rgba(0,0,0,.65))}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:150;background:rgba(8,16,26,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.rp-aw .a::after{animation:none}.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
 </style>
@@ -2444,7 +2449,8 @@ function renderReport(){
       + '<circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3"/>'
       + '<text font-size="9" font-family="Fira Code,monospace" letter-spacing="2" fill="currentColor"><textPath href="#rpsc'+i+'" textLength="222" lengthAdjust="spacing">'+E(String(c).toUpperCase())+' · ENTRADA · '+E(String(c).toUpperCase())+' ·</textPath></text>'
       + '<text x="50" y="57" text-anchor="middle" font-size="22">'+(RP_FLAG[c]||'')+'</text></svg></div>';
-    html += '<article class="rp-ch rp-rv" id="rp-'+E(c)+'">'+bg+stamp
+    const acc = (COUNTRY_META[c] && COUNTRY_META[c].accent) || '#D4A847';
+    html += '<article class="rp-ch rp-rv" id="rp-'+E(c)+'" style="--acc:'+acc+'">'+bg+stamp
       + '<div class="rp-top"><div class="rp-num"><span class="fl">'+(RP_FLAG[c]||'')+'</span>Chapter '+(i+1)+' · '+E(c)+'</div>'
       + '<h3>'+E(ch.title)+'</h3></div>'
       + '<div class="sum">'+E(ch.body)+'</div>'
