@@ -15,7 +15,7 @@
 <title>Gotham Itinerary</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,300;1,9..144,700&family=Figtree:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="map-d3.min.js" defer></script>
 <script src="map-topojson-client.min.js" defer></script>
 <style>
@@ -374,6 +374,107 @@
   .auth-spinner{width:24px; height:24px; border:3px solid var(--hairline); border-top-color:var(--amber); border-radius:50%; animation:spin 0.8s linear infinite; position:relative; z-index:1;}
   @keyframes spin{to{transform:rotate(360deg);}}
 </style>
+<style>
+/* ===== REPORT (trip summary) ===== */
+@keyframes rpFoil{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes rpAurora{0%,100%{transform:translate3d(-8%,0,0) rotate(0deg)}50%{transform:translate3d(8%,4%,0) rotate(8deg)}}
+@keyframes rpUp{from{opacity:0;transform:translateY(26px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes rpPop{0%{opacity:0;transform:scale(.4) translateY(10px)}70%{transform:scale(1.15)}100%{opacity:1;transform:none}}
+@keyframes rpDash{to{stroke-dashoffset:0}}
+@keyframes rpKen{from{transform:scale(1.12)}to{transform:scale(1)}}
+@keyframes rpTw{0%,100%{opacity:.15}50%{opacity:1}}
+@keyframes rpSheen{0%{transform:translateX(-120%) skewX(-18deg)}60%,100%{transform:translateX(260%) skewX(-18deg)}}
+@keyframes rpFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#tab-report{padding:0 0 30px;position:relative}
+.rp-hero{position:relative;margin:-16px 0 0;padding:28px 18px 26px;overflow:hidden;isolation:isolate}
+.rp-hero::before,.rp-hero::after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(40px);opacity:.55;animation:rpAurora 14s ease-in-out infinite}
+.rp-hero::before{width:120%;height:220px;left:-30%;top:-60px;background:radial-gradient(closest-side,rgba(212,168,71,.55),transparent)}
+.rp-hero::after{width:90%;height:200px;right:-30%;top:60px;background:radial-gradient(closest-side,rgba(93,184,154,.45),transparent);animation-duration:18s;animation-direction:reverse}
+.rp-kicker{font-family:'Fira Code',monospace;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--jade);display:flex;align-items:center;gap:8px;animation:rpUp .6s both}
+.rp-kicker i{flex:1;height:1px;background:linear-gradient(90deg,var(--jade),transparent)}
+.rp-title{font-family:'Fraunces',serif;font-weight:900;font-style:italic;font-size:clamp(46px,14vw,64px);line-height:.92;letter-spacing:-.04em;margin:14px 0 12px;
+  background:linear-gradient(100deg,#8a6a22 0%,#F7D98B 18%,#D4A847 32%,#fff3cf 46%,#D4A847 60%,#8a6a22 78%,#F7D98B 100%);background-size:200% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:rpFoil 6s linear infinite,rpUp .7s .08s both;filter:drop-shadow(0 4px 18px rgba(212,168,71,.25))}
+.rp-lede{font-size:15.5px;line-height:1.55;color:rgba(242,232,208,.82);max-width:34em;animation:rpUp .7s .18s both}
+.rp-route{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:18px 0 0}
+.rp-route .f{font-size:24px;display:inline-block;animation:rpPop .5s cubic-bezier(.3,1.6,.5,1) both;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));cursor:pointer}
+.rp-route .ar{color:var(--amber);opacity:.55;font-size:11px;animation:rpUp .4s both}
+.rp-prov{display:inline-flex;align-items:center;gap:6px;margin-top:16px;font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.08em;color:var(--parchment-dim);border:1px dashed rgba(242,232,208,.18);padding:4px 9px}
+.rp-sec{padding:0 16px;margin:30px 0 0}
+.rp-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 14px}
+.rp-h h2{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:28px;letter-spacing:-.03em;margin:0;color:var(--parchment)}
+.rp-h span{font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--jade)}
+.rp-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.rp-stat{position:relative;overflow:hidden;padding:14px 14px 12px;background:linear-gradient(160deg,rgba(212,168,71,.10),rgba(15,28,40,.9) 55%);border:1px solid rgba(212,168,71,.22)}
+.rp-stat::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:0;background:linear-gradient(90deg,transparent,rgba(255,243,207,.12),transparent);animation:rpSheen 5s ease-in-out infinite;animation-delay:inherit}
+.rp-stat .e{font-size:18px}
+.rp-stat b{display:block;font-family:'Fraunces',serif;font-weight:900;font-size:34px;line-height:1;margin:6px 0 4px;color:var(--amber);letter-spacing:-.03em}
+.rp-stat small{font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--parchment-dim)}
+.rp-spend{margin-top:10px;padding:16px 14px;background:var(--ink-2);border:1px solid var(--hairline)}
+.rp-spend .tot{display:flex;align-items:baseline;justify-content:space-between}
+.rp-spend .tot b{font-family:'Fraunces',serif;font-weight:900;font-size:30px;color:var(--parchment)}
+.rp-spend .tot span{font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--jade)}
+.rp-bar{display:flex;height:12px;margin:12px 0 10px;overflow:hidden;background:rgba(255,255,255,.05)}
+.rp-bar i{display:block;height:100%;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.rp-leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:rgba(242,232,208,.75)}
+.rp-leg em{font-style:normal;display:inline-block;width:8px;height:8px;margin-right:5px}
+.rp-link{display:block;width:100%;margin-top:10px;min-height:44px;background:none;border:1px solid var(--hairline);color:var(--amber);font:600 13px 'Figtree',sans-serif;letter-spacing:.04em;cursor:pointer}
+.rp-ch{position:relative;overflow:hidden;margin:0 0 16px;border:1px solid rgba(242,232,208,.12);background:var(--ink-2);isolation:isolate}
+.rp-ch .bg{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center;opacity:.8}
+.rp-ch.in .bg{animation:rpKen 2.4s cubic-bezier(.2,.8,.2,1) both}
+.rp-ch::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,16,26,.05) 0%,rgba(8,16,26,.35) 18%,rgba(8,16,26,.86) 40%,rgba(8,16,26,.97) 100%)}
+.rp-ch .bg.night{opacity:1;background:radial-gradient(ellipse at 30% 0%,#1d2b55 0%,#0b1226 45%,#05070f 100%)}
+.rp-ch .bg.night s{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:rpTw 3s ease-in-out infinite}
+.rp-top{padding:22px 16px 14px;min-height:200px;display:flex;flex-direction:column;justify-content:flex-end}
+.rp-num{font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.2em;color:var(--amber);text-transform:uppercase;display:flex;gap:8px;align-items:center}
+.rp-num .fl{font-size:26px;animation:rpFloat 4s ease-in-out infinite}
+.rp-ch h3{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:34px;line-height:1;letter-spacing:-.035em;margin:8px 0 2px;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.6)}
+.rp-ch .tag{font-family:'Fraunces',serif;font-style:italic;font-size:17px;color:var(--amber)}
+.rp-ch .sum{padding:0 16px;font-size:14.5px;line-height:1.55;color:rgba(242,232,208,.85)}
+.rp-chips{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px 0}
+.rp-chips button{min-height:34px;padding:0 11px;background:rgba(8,16,26,.6);border:1px solid rgba(212,168,71,.35);color:var(--parchment);font:600 12.5px 'Figtree',sans-serif;cursor:pointer}
+.rp-chips button:active{background:rgba(212,168,71,.2)}
+.rp-hl{display:grid;gap:8px;padding:14px 16px 0}
+.rp-hl .h{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;padding:11px 12px;background:rgba(242,232,208,.035);border-left:2px solid var(--amber);opacity:0;transform:translateX(-12px);transition:opacity .5s,transform .5s cubic-bezier(.2,.8,.2,1)}
+.rp-ch.in .rp-hl .h{opacity:1;transform:none}
+.rp-hl .h .e{font-size:22px;line-height:1.1;text-align:center}
+.rp-hl .h b{display:block;font-size:14.5px;color:#fff;margin-bottom:2px}
+.rp-hl .h p{margin:0;font-size:13px;line-height:1.45;color:rgba(242,232,208,.72)}
+.rp-more{display:block;width:calc(100% - 32px);margin:8px 16px 0;min-height:40px;background:none;border:none;color:var(--jade);font:600 12.5px 'Figtree',sans-serif;cursor:pointer}
+.rp-foot{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 16px;font-family:'Fira Code',monospace;font-size:10.5px;letter-spacing:.08em;color:var(--parchment-dim)}
+.rp-foot b{color:var(--amber);font-weight:500}
+.rp-enc{position:relative;overflow:hidden;padding:26px 18px 22px;border:1px solid rgba(117,170,219,.55);isolation:isolate;
+  background:linear-gradient(180deg,#75AADB 0 33.3%,#f4f6fb 33.3% 66.6%,#75AADB 66.6% 100%)}
+.rp-enc::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,16,26,.62),rgba(8,16,26,.9))}
+.rp-enc .sun{position:absolute;right:-30px;top:-30px;width:140px;height:140px;z-index:-1;border-radius:50%;background:radial-gradient(circle,#F6B40E 0 26%,rgba(246,180,14,.35) 27% 45%,transparent 62%);animation:rpFloat 5s ease-in-out infinite}
+.rp-enc .k{font-family:'Fira Code',monospace;font-size:10.5px;letter-spacing:.22em;color:#9ccaf0;text-transform:uppercase}
+.rp-enc h3{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:32px;line-height:1.02;letter-spacing:-.03em;margin:10px 0;color:#fff}
+.rp-enc p{margin:0;font-size:14.5px;line-height:1.55;color:rgba(255,255,255,.88)}
+.rp-enc .goat{font-size:46px;display:block;margin-bottom:2px;animation:rpFloat 3s ease-in-out infinite}
+.rp-tk{display:grid;gap:10px}
+.rp-tk .t{position:relative;padding:15px 14px 14px 56px;background:linear-gradient(120deg,rgba(93,184,154,.10),rgba(15,28,40,.95) 60%);border:1px solid rgba(93,184,154,.22)}
+.rp-tk .t .e{position:absolute;left:14px;top:14px;font-size:26px}
+.rp-tk .t b{display:block;font-family:'Fraunces',serif;font-style:italic;font-size:18px;color:var(--parchment);margin-bottom:4px;letter-spacing:-.01em}
+.rp-tk .t p{margin:0;font-size:13.5px;line-height:1.5;color:rgba(242,232,208,.75)}
+.rp-cats{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.rp-cats button{min-height:34px;padding:0 12px;background:var(--ink-2);border:1px solid var(--hairline);color:var(--parchment-dim);font:600 12px 'Figtree',sans-serif;cursor:pointer}
+.rp-cats button.on{color:var(--ink);background:var(--jade);border-color:var(--jade)}
+.rp-ls{display:grid;gap:8px}
+.rp-ls .l{padding:12px 13px;background:var(--ink-2);border:1px solid var(--hairline)}
+.rp-ls .l b{display:block;font-size:14px;color:var(--parchment);margin-bottom:3px}
+.rp-ls .l p{margin:0;font-size:13px;line-height:1.5;color:rgba(242,232,208,.7)}
+.rp-ls .l small{display:block;margin-top:6px;font-family:'Fira Code',monospace;font-size:10px;color:var(--jade);letter-spacing:.06em}
+.rp-nt{display:grid;gap:8px}
+.rp-nt .n{display:flex;gap:12px;align-items:center;padding:12px 13px;background:repeating-linear-gradient(135deg,rgba(192,82,60,.06) 0 8px,transparent 8px 16px),var(--ink-2);border:1px dashed rgba(192,82,60,.35);cursor:pointer;min-height:44px}
+.rp-nt .n .e{font-size:20px}
+.rp-nt .n b{font-size:14px;color:var(--parchment);text-decoration:line-through;text-decoration-color:rgba(192,82,60,.7)}
+.rp-nt .n p{margin:2px 0 0;font-size:12.5px;color:rgba(242,232,208,.62);line-height:1.4}
+.rp-end{text-align:center;padding:36px 16px 10px;font-family:'Fraunces',serif;font-style:italic;font-size:22px;color:var(--amber)}
+.rp-end small{display:block;margin-top:6px;font-family:'Fira Code',monospace;font-style:normal;font-size:10px;letter-spacing:.2em;color:var(--parchment-dim);text-transform:uppercase}
+.rp-rv{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+.rp-rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rp-title,.rp-hero::before,.rp-hero::after,.rp-stat::after,.rp-num .fl,.rp-enc .sun,.rp-enc .goat{animation:none}.rp-rv,.rp-hl .h{opacity:1;transform:none;transition:none}}
+</style>
 </head>
 <body>
 <div id="authGate">
@@ -403,10 +504,14 @@
       <div style="font-weight:700; font-size:15px;">🦇 Dark Knight Travels</div>
       <button onclick="closeSideNav()" style="background:none; border:none; color:var(--parchment-dim); font-size:22px; cursor:pointer;">×</button>
     </div>
+    <div class="side-nav-item" data-tab="report" onclick="navigateTo('report')"><span class="sn-ic">⭐</span> Trip report</div>
+    <div class="side-nav-item" data-tab="itinerary" onclick="navigateTo('itinerary')"><span class="sn-ic">🧭</span> Journey</div>
     <div class="side-nav-item" data-tab="map" onclick="navigateTo('map')"><span class="sn-ic">🗺️</span> Map</div>
     <div class="side-nav-item" data-tab="calendar" onclick="navigateTo('calendar')"><span class="sn-ic">📅</span> Calendar</div>
     <div class="side-nav-item" data-tab="health" onclick="navigateTo('health')"><span class="sn-ic">💉</span> Health</div>
     <div class="side-nav-item" data-tab="visas" onclick="navigateTo('visas')"><span class="sn-ic">🛂</span> Visas</div>
+    <div class="side-nav-item" data-tab="prep" onclick="navigateTo('prep')"><span class="sn-ic">🎒</span> Prep &amp; packing</div>
+    <div class="side-nav-item" onclick="if(confirm('Hard reset — reload fresh?')){window.location.href=window.location.href.split('?')[0]+'?r='+Date.now();}"><span class="sn-ic">🔄</span> Hard reset</div>
     <a class="side-nav-item" href="https://agouz.github.io/bat-cave/" style="text-decoration:none;"><span class="sn-ic">🦇</span> Bat Cave</a>
     <div class="side-nav-spacer"></div>
     <div class="side-nav-item logout" onclick="doLogout()"><span class="sn-ic">🚪</span> Log out</div>
@@ -422,7 +527,9 @@
 
 
 
-  <div id="tab-itinerary">
+  <div id="tab-report"></div>
+
+  <div id="tab-itinerary" style="display:none;">
     <div id="todayCard"></div>
     <div class="section-label" id="itineraryLabel" style="display:none;"></div>
     <div id="countries"></div>
@@ -466,30 +573,25 @@
   </div><!-- /mainContent -->
 
   <nav class="bottom-tab-bar" id="bottomTabBar">
-    <!-- Map -->
-    <div class="btab" data-tab="prep" onclick="tabTap('prep')">
-      <div class="btab-pill"></div>
-      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2M4 7l2-3h12l2 3M9 12h6"/></svg>
-    </div>
     <!-- Lessons -->
     <div class="btab" data-tab="diary" onclick="tabTap('diary')">
       <div class="btab-pill"></div>
       <svg viewBox="0 0 24 24"><path d="M9 21h6M10 21v-3.5a5.5 5.5 0 1 1 4 0V21"/><path d="M12 2v1M4.2 6.2l.7.7M2 14h1M21 14h1M19.1 6.9l.7-.7"/></svg>
     </div>
-    <!-- Itinerary (home) -->
-    <div class="btab active" data-tab="itinerary" onclick="tabTap('itinerary')">
+    <!-- Journey (full itinerary) -->
+    <div class="btab" data-tab="itinerary" onclick="tabTap('itinerary')">
       <div class="btab-pill"></div>
       <svg viewBox="0 0 24 24"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3V7z"/><path d="M9 4v13M15 7v13"/></svg>
+    </div>
+    <!-- Report (home) -->
+    <div class="btab active" data-tab="report" onclick="tabTap('report')">
+      <div class="btab-pill"></div>
+      <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg>
     </div>
     <!-- Costs -->
     <div class="btab" data-tab="costs" onclick="tabTap('costs')">
       <div class="btab-pill"></div>
       <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><circle cx="12" cy="15" r="1" fill="currentColor" stroke="none"/></svg>
-    </div>
-    <!-- Reset -->
-    <div class="btab" onclick="if(confirm('Hard reset — reload fresh?')){window.location.href=window.location.href.split('?')[0]+'?r='+Date.now();}">
-      <div class="btab-pill"></div>
-      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
     </div>
     <!-- More -->
     <div class="btab" onclick="toggleSideNav()">
@@ -1854,8 +1956,8 @@ async function addCostEntry(cat, amount, country, note){
 }
 
 /* ============ MAIN TABS + COUNTDOWN ============ */
-const MAIN_TABS = ['itinerary','map','calendar','diary','costs','prep','health','visas','other'];
-let currentTab = 'itinerary';
+const MAIN_TABS = ['report','itinerary','map','calendar','diary','costs','prep','health','visas','other'];
+let currentTab = 'report';
 function showMainTab(tab){
   MAIN_TABS.forEach(function(t){
     const sec = document.getElementById('tab-'+t);
@@ -1913,7 +2015,7 @@ function tabTap(tab){
   lastTabTap = {tab: tab, time: now};
   navigateTo(tab);
 }
-const SWIPE_TABS = ['prep','diary','itinerary','costs'];
+const SWIPE_TABS = ['diary','itinerary','report','costs'];
 
 function navigateTo(tab){
   currentTab = tab;
@@ -2034,6 +2136,8 @@ async function initDashboard(){
   renderVisas();
   await loadDiary();
   renderDiary();
+  await loadReport();
+  renderReport();
   renderCosts();
   renderPrep();
   renderOther();
@@ -2138,6 +2242,208 @@ function hideLoadingOverlay(){
 }
 
 checkAuthAndInit();
+
+/* ============ REPORT (trip summary) ============ */
+const RP_FLAG = {USA:'🇺🇸',Mexico:'🇲🇽',Guatemala:'🇬🇹',Peru:'🇵🇪',Bolivia:'🇧🇴',Chile:'🇨🇱',Argentina:'🇦🇷',Brazil:'🇧🇷',Uruguay:'🇺🇾'};
+const RP_BG = {USA:'usa',Mexico:'mexico',Guatemala:'guatemala',Peru:'peru',Bolivia:'bolivia',Argentina:'argentina',Brazil:'brazil'};
+const RP_SPEND = [
+  ['Getting around','#D4A847',/✈|🚌|🚗|🚕|🚆|🚐|🚇|🚲|⛴/],
+  ['Stays','#5DB89A',/🏨|🏠/],
+  ['Food','#C0523C',/🍽|🍔|🛒|☕|🍺/],
+  ['Experiences','#4A7A9B',/🎟|🎭|🎬|⚽/],
+  ['Shopping','#B07CC6',/🛍|🎁/]
+];
+let REPORT = [];
+let RP_LESSON_CAT = 'Personal';
+let RP_SHOW_ALL = {};
+
+async function loadReport(){
+  try{ REPORT = await sb('trip_report?select=*&order=sort_order.asc,id.asc') || []; }
+  catch(e){ REPORT = []; }
+}
+function rpRows(kind, country){
+  return REPORT.filter(function(r){ return r.kind===kind && (country===undefined || r.country===country); });
+}
+function rpIsDropped(d){ return d.status==='dropped' || /DROPPED|SKIPPED/.test(d.loc||''); }
+function rpIsTransit(d){ return /^Transit/i.test(d.loc||''); }
+function rpCleanLoc(s){ return String(s||'').replace(/\s*❌.*$/,'').replace(/\s*\((?:AR|BR) side\)\s*$/,'').replace(/\s*\(recovery\)|\s*\(buffer\)/,'').trim(); }
+function rpIsEncore(d){ return /Messi/i.test(d.loc||''); }
+function rpStatVal(body){
+  const live = DATA.filter(function(d){ return !rpIsDropped(d) && !rpIsTransit(d); });
+  if(body==='__stops') return String(live.length);
+  if(body==='__dropped') return String(DATA.filter(rpIsDropped).length);
+  if(body==='__lessons') return String((LESSONS||[]).length);
+  return body || '';
+}
+function rpSpend(){
+  const items = allBookingsFlat();
+  const by = {}; let total = 0; const byCountry = {};
+  items.forEach(function(b){
+    const v = parseCost(b.cost); if(!v) return;
+    total += v;
+    const cat = String(b.cat||'');
+    let k = 'Other';
+    for(let i=0;i<RP_SPEND.length;i++){ if(RP_SPEND[i][2].test(cat)){ k = RP_SPEND[i][0]; break; } }
+    by[k] = (by[k]||0) + v;
+    byCountry[b.country] = (byCountry[b.country]||0) + v;
+  });
+  return {total:total, by:by, byCountry:byCountry};
+}
+
+function renderReport(){
+  const el = document.getElementById('tab-report');
+  if(!el) return;
+  const hero = rpRows('hero')[0] || {title:'The trip', body:''};
+  const chapters = rpRows('chapter');
+  const countries = chapters.map(function(c){ return c.country; });
+  const spend = rpSpend();
+  const E = escHtml;
+
+  // Hero + route ribbon
+  let route = '<span class="f" style="animation-delay:.3s">🇦🇺</span>';
+  countries.forEach(function(c, i){
+    route += '<span class="ar" style="animation-delay:'+(.35+i*.09)+'s">▸</span><span class="f" style="animation-delay:'+(.4+i*.09)+'s" onclick="rpJump(\''+E(c)+'\')">'+(RP_FLAG[c]||'🏳️')+'</span>';
+  });
+  route += '<span class="ar" style="animation-delay:'+(.4+countries.length*.09)+'s">▸</span><span class="f" style="animation-delay:'+(.45+countries.length*.09)+'s">🇦🇺</span>';
+  let html = '<section class="rp-hero">'
+    + '<div class="rp-kicker">Trip report <i></i> '+(new Date().getFullYear())+'</div>'
+    + '<h1 class="rp-title">'+E(hero.title)+'</h1>'
+    + '<div class="rp-lede">'+E(hero.body)+'</div>'
+    + '<div class="rp-route">'+route+'</div>'
+    + '<div class="rp-prov">🗓️ dates being corrected from transactions</div>'
+    + '</section>';
+
+  // By the numbers
+  const stats = rpRows('stat');
+  html += '<section class="rp-sec rp-rv"><div class="rp-h"><h2>By the numbers</h2><span>the whole trip</span></div><div class="rp-stats">'
+    + stats.map(function(s, i){
+        const v = rpStatVal(s.body);
+        return '<div class="rp-stat" style="animation-delay:'+(i*.6)+'s"><div class="e">'+E(s.emoji||'')+'</div><b data-count="'+E(v)+'">'+E(v)+'</b><small>'+E(s.title)+'</small></div>';
+      }).join('')
+    + '</div>';
+  if(spend.total > 0){
+    const keys = RP_SPEND.map(function(x){ return x[0]; }).concat(['Other']).filter(function(k){ return spend.by[k]; });
+    const col = function(k){ const f = RP_SPEND.find(function(x){ return x[0]===k; }); return f ? f[1] : '#7A7468'; };
+    html += '<div class="rp-spend"><div class="tot"><b data-money="'+Math.round(spend.total)+'">'+fmtAud(spend.total)+'</b><span>logged spend · AUD</span></div>'
+      + '<div class="rp-bar">'+keys.map(function(k){ return '<i data-w="'+(spend.by[k]/spend.total*100).toFixed(2)+'" style="background:'+col(k)+'"></i>'; }).join('')+'</div>'
+      + '<div class="rp-leg">'+keys.map(function(k){ return '<span><em style="background:'+col(k)+'"></em>'+E(k)+' '+Math.round(spend.by[k]/spend.total*100)+'%</span>'; }).join('')+'</div>'
+      + '<button class="rp-link" onclick="navigateTo(\'costs\')">Every transaction →</button></div>';
+  }
+  html += '</section>';
+
+  // Chapters
+  html += '<section class="rp-sec"><div class="rp-h rp-rv"><h2>Country by country</h2><span>'+countries.length+' chapters</span></div>';
+  chapters.forEach(function(ch, i){
+    const c = ch.country;
+    const seen = {};
+    const legs = DATA.filter(function(d){
+      if(d.country!==c || rpIsDropped(d) || rpIsTransit(d) || rpIsEncore(d)) return false;
+      const k = rpCleanLoc(d.loc).toLowerCase(); if(seen[k]) return false; seen[k] = 1; return true;
+    });
+    const hls = rpRows('highlight', c);
+    const showAll = RP_SHOW_ALL[c];
+    const shown = showAll ? hls : hls.slice(0, 4);
+    let bg;
+    if(RP_BG[c]) bg = '<div class="bg" style="background-image:url(bg-'+RP_BG[c]+'.jpg)"></div>';
+    else {
+      let st = ''; for(let k=0;k<34;k++){ st += '<s style="left:'+((k*37)%100)+'%;top:'+((k*53)%70)+'%;animation-delay:'+((k%7)*.4)+'s"></s>'; }
+      bg = '<div class="bg night">'+st+'</div>';
+    }
+    const cs = spend.byCountry[c];
+    html += '<article class="rp-ch rp-rv" id="rp-'+E(c)+'">'+bg
+      + '<div class="rp-top"><div class="rp-num"><span class="fl">'+(RP_FLAG[c]||'')+'</span>Chapter '+(i+1)+' · '+E(c)+'</div>'
+      + '<h3>'+E(ch.title)+'</h3></div>'
+      + '<div class="sum">'+E(ch.body)+'</div>'
+      + (legs.length ? '<div class="rp-chips">'+legs.map(function(d){ return '<button onclick="openSheet('+d.id+')">📍 '+E(rpCleanLoc(d.loc))+'</button>'; }).join('')+'</div>' : '')
+      + '<div class="rp-hl">'+shown.map(function(h, j){
+          return '<div class="h" style="transition-delay:'+(.15+j*.08)+'s"><div class="e">'+E(h.emoji||'')+'</div><div><b>'+E(h.title)+'</b><p>'+E(h.body)+'</p></div></div>';
+        }).join('')+'</div>'
+      + (hls.length > 4 ? '<button class="rp-more" onclick="rpToggleMore(\''+E(c)+'\')">'+(showAll ? 'Show fewer' : 'All '+hls.length+' highlights')+'</button>' : '')
+      + '<div class="rp-foot"><span>'+legs.length+' stop'+(legs.length===1?'':'s')+'</span>'+(cs ? '<span>spent <b>'+fmtAud(cs)+'</b></span>' : '')+'</div>'
+      + '</article>';
+  });
+  html += '</section>';
+
+  // Encore
+  rpRows('encore').forEach(function(e){
+    const leg = DATA.find(function(d){ return /Messi/i.test(d.loc||''); });
+    html += '<section class="rp-sec rp-rv"><div class="rp-enc"><div class="sun"></div><span class="goat">'+E(e.emoji||'🐐')+'</span>'
+      + '<div class="k">Bonus chapter · '+E(e.country||'')+'</div><h3>'+E(e.title)+'</h3><p>'+E(e.body)+'</p>'
+      + (leg ? '<div class="rp-chips" style="padding:14px 0 0"><button onclick="openSheet('+leg.id+')">📍 The details</button></div>' : '')
+      + '</div></section>';
+  });
+
+  // Takeaways
+  const tks = rpRows('takeaway');
+  if(tks.length){
+    html += '<section class="rp-sec"><div class="rp-h rp-rv"><h2>What I learned</h2><span>the short version</span></div><div class="rp-tk">'
+      + tks.map(function(t){ return '<div class="t rp-rv"><span class="e">'+E(t.emoji||'')+'</span><b>'+E(t.title)+'</b><p>'+E(t.body)+'</p></div>'; }).join('')
+      + '</div></section>';
+  }
+
+  // Lessons by theme
+  const ls = LESSONS || [];
+  if(ls.length){
+    const cats = []; ls.forEach(function(l){ if(cats.indexOf(l.category)<0) cats.push(l.category); });
+    if(cats.indexOf(RP_LESSON_CAT)<0) RP_LESSON_CAT = cats[0];
+    html += '<section class="rp-sec rp-rv" id="rpLessons"><div class="rp-h"><h2>The lesson book</h2><span>'+ls.length+' lessons</span></div>'
+      + '<div class="rp-cats">'+cats.map(function(c){ return '<button class="'+(c===RP_LESSON_CAT?'on':'')+'" onclick="rpLessonCat(\''+E(c)+'\')">'+E(c)+'</button>'; }).join('')+'</div>'
+      + '<div class="rp-ls">'+ls.filter(function(l){ return l.category===RP_LESSON_CAT; }).map(function(l){
+          return '<div class="l"><b>'+E(l.title)+'</b><p>'+E(l.lesson)+'</p>'+(l.leg ? '<small>'+E(l.leg)+'</small>' : '')+'</div>';
+        }).join('')+'</div></section>';
+  }
+
+  // Roads not taken
+  const det = rpRows('detour');
+  if(det.length){
+    html += '<section class="rp-sec rp-rv"><div class="rp-h"><h2>Roads not taken</h2><span>plans that changed</span></div><div class="rp-nt">'
+      + det.map(function(r){
+          const leg = DATA.find(function(d){ return rpIsDropped(d) && rpCleanLoc(d.loc).toLowerCase().indexOf(String(r.title||'').toLowerCase().split(' (')[0])===0; });
+          return '<div class="n"'+(leg ? ' onclick="openSheet('+leg.id+')"' : '')+'><span class="e">'+E(r.emoji||'')+'</span><div><b>'+(RP_FLAG[r.country]||'')+' '+E(r.title)+'</b><p>'+E(r.body)+'</p></div></div>';
+        }).join('')
+      + '</div></section>';
+  }
+
+  html += '<div class="rp-end">Hasta la próxima.<small>the full plan lives in Journey · tap any 📍</small></div>';
+  el.innerHTML = html;
+  rpAnimate(el);
+}
+
+function rpToggleMore(c){ RP_SHOW_ALL[c] = !RP_SHOW_ALL[c]; const y = document.getElementById('mainContent').scrollTop; renderReport(); rpRevealAll(); document.getElementById('mainContent').scrollTop = y; }
+function rpLessonCat(c){ RP_LESSON_CAT = c; const y = document.getElementById('mainContent').scrollTop; renderReport(); rpRevealAll(); document.getElementById('mainContent').scrollTop = y; }
+function rpJump(c){ const t = document.getElementById('rp-'+c); if(t) t.scrollIntoView({behavior:'smooth', block:'start'}); }
+function rpRevealAll(){ document.querySelectorAll('#tab-report .rp-rv').forEach(function(n){ n.classList.add('in'); rpFire(n); }); }
+
+function rpCountUp(node){
+  if(node.dataset.done) return; node.dataset.done = '1';
+  const raw = node.getAttribute('data-count') || node.getAttribute('data-money');
+  const money = node.hasAttribute('data-money');
+  const m = String(raw).match(/^([^\d]*)([\d,]+)(.*)$/);
+  if(!m) return;
+  const target = parseInt(m[2].replace(/,/g,''), 10);
+  if(!(target > 0)) return;
+  const t0 = performance.now(), dur = 1300;
+  (function step(t){
+    const p = Math.min(1, (t - t0)/dur), e = 1 - Math.pow(1-p, 3);
+    const v = Math.round(target*e);
+    node.textContent = money ? fmtAud(v) : m[1] + (m[2].indexOf(',')>=0 ? v.toLocaleString('en-AU') : v) + m[3];
+    if(p < 1) requestAnimationFrame(step);
+  })(t0);
+}
+function rpFire(n){
+  n.querySelectorAll('[data-count],[data-money]').forEach(rpCountUp);
+  n.querySelectorAll('.rp-bar i[data-w]').forEach(function(i){ i.style.width = i.getAttribute('data-w')+'%'; });
+}
+function rpAnimate(root){
+  const nodes = root.querySelectorAll('.rp-rv');
+  if(!('IntersectionObserver' in window)){ rpRevealAll(); return; }
+  const io = new IntersectionObserver(function(es){
+    es.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); rpFire(en.target); io.unobserve(en.target); }
+    });
+  }, {root: document.getElementById('mainContent'), threshold: 0.12});
+  nodes.forEach(function(n){ io.observe(n); });
+}
 </script>
 </body>
 </html>
