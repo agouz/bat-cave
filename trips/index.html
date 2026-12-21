@@ -2923,14 +2923,17 @@ function rpItinHtml(){
   if(!DATA.length) return '';
   const E = escHtml;
   let last = null, rows = '';
-  DATA.forEach(function(d, i){
+  rpItinOrder().forEach(function(d, i){
     const drop = rpIsDropped(d), tr = rpIsTransit(d);
-    const newC = d.country !== last; last = d.country;
+    const grp = rpIsDropped(d) ? '__dropped' : d.country;
+    const newC = grp !== last; last = grp;
     const acc = (COUNTRY_META[d.country] && COUNTRY_META[d.country].accent) || '#D4A847';
-    rows += (newC ? '<div class="rp-it-c" style="--acc:'+acc+'"'+(document.getElementById('rp-'+d.country) || rpRows('chapter', d.country).length ? ' onclick="rpJump(\''+E(d.country)+'\')"' : '')+'>'+(RP_FLAG[d.country]||'')+' '+E(d.country)+'</div>' : '')
+    if(newC && grp==='__dropped'){ rows += '<div class="rp-it-c" style="--acc:#C0523C">🔀 Plans that changed</div>'; }
+    else rows += (newC ? '<div class="rp-it-c" style="--acc:'+acc+'"'+(document.getElementById('rp-'+d.country) || rpRows('chapter', d.country).length ? ' onclick="rpJump(\''+E(d.country)+'\')"' : '')+'>'+(RP_FLAG[d.country]||'')+' '+E(d.country)+'</div>' : '');
+    rows += ''
       + '<button class="rp-it'+(drop?' drop':'')+(tr?' tr':'')+'" style="--acc:'+acc+'" onclick="rpOpenLeg('+d.id+')">'
-      + '<span class="dot"></span><span class="d">'+E(d.dates||'')+'</span>'
-      + '<span class="l">'+(tr ? '✈️ ' : '')+E(rpCleanLoc(d.loc))+(rpIsEncore(d)?' 🐐':'')+'</span>'
+      + '<span class="dot"></span><span class="d">'+(drop ? 'dropped' : E(d.dates||''))+'</span>'
+      + '<span class="l">'+(drop ? (RP_FLAG[d.country]||'')+' ' : '')+(tr ? '✈️ ' : '')+E(rpCleanLoc(d.loc))+(rpIsEncore(d)?' 🐐':'')+'</span>'
       + '<span class="n">'+((d.bookings||[]).length ? fmtAud((d.bookings||[]).reduce(function(t,b){ return t + parseCost(b.cost); }, 0)) : '')+' ›</span></button>';
   });
   return '<section class="rp-sec rp-rv" id="rp-itin"><div class="rp-h"><h2>The full itinerary</h2><span>'+DATA.length+' legs · tap one</span></div><div class="rp-itl">'+rows+'</div></section>';
@@ -3110,9 +3113,17 @@ function rpOpenLeg(id, nav){
   if(nav){ const cd = sh.querySelector('.card'); if(cd) cd.scrollTop = 0; }
   if(!was) history.pushState({rpSheet:1}, '');
 }
+function rpItinOrder(){
+  const live = DATA.filter(function(d){ return !rpIsDropped(d); }).slice().sort(function(a,b){
+    const x = a.start_date||'9999', y = b.start_date||'9999';
+    if(x !== y) return x < y ? -1 : 1;
+    return (a.end_date||'') > (b.end_date||'') ? -1 : 1; // the longer (containing) stay first
+  });
+  return live.concat(DATA.filter(rpIsDropped));
+}
 function rpLegNav(d){
-  const i = DATA.findIndex(function(x){ return x.id===d.id; });
-  const p = DATA[i-1], n = DATA[i+1], E = escHtml;
+  const L = rpItinOrder(), i = L.findIndex(function(x){ return x.id===d.id; });
+  const p = L[i-1], n = L[i+1], E = escHtml;
   return '<div class="rp-ln">'
     + (p ? '<button onclick="rpOpenLeg('+p.id+',1)"><small>‹ Previous</small>'+(RP_FLAG[p.country]||'')+' '+E(rpCleanLoc(p.loc))+'</button>' : '<span></span>')
     + (n ? '<button class="nx" onclick="rpOpenLeg('+n.id+',1)"><small>Next ›</small>'+(RP_FLAG[n.country]||'')+' '+E(rpCleanLoc(n.loc))+'</button>' : '<span></span>')
