@@ -3011,7 +3011,7 @@ function rpAirHtml(){
   const E = escHtml;
   const passHtml = passes.map(function(b){
     const fd = b.fd;
-    const rows = [['Aircraft', fd.aircraft_type], ['Duration', fd.duration], ['Seat', fd.seat], ['Baggage', fd.baggage_policy], ['Check-in', fd.checkin_notes], ['Route', fd.route_notes], ['Notes', fd.public_notes], ['Confirmation', fd.confirmation_number]].filter(function(r){ return r[1]; });
+    const rows = [['Aircraft', fd.aircraft_type], ['Duration', fd.duration], ['Terminals', (fd.departure_terminal||fd.arrival_terminal) ? ((fd.departure_terminal||'—')+' → '+(fd.arrival_terminal||'—')) : ''], ['Seat', fd.seat], ['Baggage', fd.baggage_policy], ['Check-in', fd.checkin_notes], ['Route', fd.route_notes], ['Notes', fd.public_notes], ['Confirmation', fd.confirmation_number]].filter(function(r){ return r[1]; });
     return '<div class="rp-bp"><div class="top"><span>'+E([fd.airline, fd.flight_number].filter(Boolean).join(' '))+'</span><span>'+(RP_FLAG[b.country]||'')+'</span></div>'
       + '<div class="mid"><div><b>'+E(rpIata(fd.departure_airport))+'</b><small>'+E(fd.departure_time||'')+'</small></div><i>✈</i><div><b>'+E(rpIata(fd.arrival_airport))+'</b><small>'+E(fd.arrival_time||'')+'</small></div></div>'
       + '<div class="ports"><span>'+E(fd.departure_airport||'')+'</span><span>'+E(fd.arrival_airport||'')+'</span></div>'
@@ -3094,7 +3094,7 @@ function rpOpenLeg(id, nav){
   if(!sh){ sh = document.createElement('div'); sh.id = 'rpSheet'; document.body.appendChild(sh); }
   const img = RP_BG[d.country] ? '<div class="ph" style="background-image:url(bg-'+RP_BG[d.country]+'.jpg)"></div>' : '<div class="ph night"></div>';
   sh.innerHTML = '<div class="bg" onclick="rpCloseLeg()"></div><div class="card" style="--acc:'+acc+'">'+img+'<div class="grab"></div>'
-    + '<div class="hd"><div><div class="k">'+(RP_FLAG[d.country]||'')+' '+E(d.country)+' · '+E(d.dates||'')+'</div><h3>'+E(rpCleanLoc(d.loc))+'</h3>'+rpStatusTag(rpIsDropped(d)?'dropped':d.status)+'</div><button class="x" onclick="rpCloseLeg()" aria-label="Close">×</button></div>'
+    + '<div class="hd"><div><div class="k">'+(RP_FLAG[d.country]||'')+' '+E(d.country)+' · '+E(d.dates||'')+'</div><h3>'+E(rpCleanLoc(d.loc))+'</h3>'+rpStatusTag(rpIsDropped(d)?'dropped':d.status)+(d.priority ? ' <em class="rp-tag">planning priority '+E(d.priority)+'</em>' : '')+'</div><button class="x" onclick="rpCloseLeg()" aria-label="Close">×</button></div>'
     + '<div class="bd">'+plan+notes+need+lHtml+bkHtml+'</div>'+rpLegNav(d)+'</div>';
   const was = sh.classList.contains('on');
   sh.classList.add('on');
