@@ -357,8 +357,9 @@ function daysSince(d){if(!d)return null;const t=new Intl.DateTimeFormat('en-CA',
 const ago=n=>n==null?'':n<=0?'today':n===1?'yesterday':n+' days ago';
 async function cnt(table,f){let q=sb.from(table).select('*',{count:'exact',head:true});q=f?f(q):q;const {count,error}=await q;return error?null:count;}
 const LIVE_FNS={
-  '/training/':async()=>{const {data}=await sb.from('training_log').select('logged_on').order('logged_on',{ascending:false}).limit(1);
-    const n=daysSince(data&&data[0]&&data[0].logged_on);if(n==null)return null;return {t:n<=0?'Trained today 💪':'Last workout '+ago(n),warn:n>=5};},
+  '/training/':async()=>{const [a,b]=await Promise.all([sb.from('training_log').select('logged_on').order('logged_on',{ascending:false}).limit(1),
+      sb.from('training_activities').select('done_on').order('done_on',{ascending:false}).limit(1)]);
+    const n=daysSince([a.data&&a.data[0]&&a.data[0].logged_on,b.data&&b.data[0]&&b.data[0].done_on].filter(Boolean).sort().pop());if(n==null)return null;return {t:n<=0?'Trained today 💪':'Last workout '+ago(n),warn:n>=5};},
   '/stickers/':async()=>{const ts=['stickers','batman_stickers','jl_stickers','wob_stickers','btas_stickers'];
     const c=await Promise.all(ts.map(t=>cnt(t,q=>q.eq('have',false))));const n=c.reduce((a,b)=>a+(b||0),0);
     return c.every(x=>x==null)?null:{t:n?n.toLocaleString('en-AU')+' stickers to find':'All albums complete 🏆'};},
