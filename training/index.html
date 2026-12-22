@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="2026-12-22a">
+<meta name="build" content="2026-12-22c">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0B0D10">
@@ -629,6 +629,28 @@ html.tmlock{overflow:hidden}
 .ac-tip{text-align:center}
 .ac-toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:130;max-width:min(92vw,460px);padding:12px 16px;border-radius:14px;background:#1A1E25;border:1px solid var(--line);color:var(--ink);font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .ac-toast[hidden]{display:none}
+
+.tmr[data-ph=cardio]{background:radial-gradient(120% 70% at 50% 35%,#0b3a4a,#0B0D10 72%)}
+.tmr[data-ph=brk]{background:radial-gradient(120% 70% at 50% 35%,#2a1a4a,#0B0D10 72%)}
+.tmr[data-ph=cardio] .tm-ph,.tmr[data-ph=cardio] .tm-bar{color:#38E1FF}
+.tmr[data-ph=brk] .tm-ph,.tmr[data-ph=brk] .tm-bar{color:#C77DFF}
+.tm-mv{font-family:var(--display);font-weight:700;font-size:26px;line-height:1.15;letter-spacing:.03em;text-transform:uppercase;color:var(--ink);max-width:100%;overflow-wrap:anywhere}
+.tm-mv[hidden],.tm-dots[hidden]{display:none}
+.tm-dots{display:flex;gap:8px;justify-content:center}
+.tm-dots i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.3)}
+.tm-dots i.done{background:var(--win);border-color:var(--win)}
+.tm-dots i.on{border-color:#fff;background:rgba(255,255,255,.25);box-shadow:0 0 0 4px rgba(255,255,255,.12);animation:acpulse 1.5s ease-in-out infinite}
+.tm-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:14px;border:1px solid var(--line);background:#0E1114}
+.tm-mode button{min-height:46px;border:none;border-radius:10px;background:none;color:var(--muted);font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+.tm-mode button.on{background:var(--ink);color:var(--bg)}
+.tm-names{border:1px solid var(--line);border-radius:14px;background:#101317;padding:0 12px}
+.tm-names summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-family:var(--display);font-weight:700;font-size:17px;text-transform:uppercase;letter-spacing:.04em;list-style:none}
+.tm-names summary::-webkit-details-marker{display:none}
+.tm-names summary::after{content:"\25BE";margin-left:auto;color:var(--muted)}
+.tm-names[open] summary::after{content:"\25B4"}
+.tm-nrow{display:grid;grid-template-columns:64px 1fr 1fr;gap:6px;align-items:center;margin-bottom:8px}
+.tm-nrow b{font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase}
+.tm-nrow input{min-height:44px;font-size:15px}
 /* timer overlay */
 .tmr{position:fixed;inset:0;z-index:97;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;background:#0B0D10;transition:background .4s;
   padding:max(16px,calc(env(safe-area-inset-top,0px) + 8px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -980,9 +1002,11 @@ function paintJump(){
   <div class="tmr-setup" id="tmSetup" hidden></div>
   <div class="tmr-run" id="tmRun">
     <div class="tm-ph" id="tmPh"></div>
+    <div class="tm-mv" id="tmMv" hidden></div>
     <div class="tm-big" id="tmBig" aria-live="off"></div>
     <div class="tm-sub" id="tmSub"></div>
     <div class="tm-bar"><i id="tmBar"></i></div>
+    <div class="tm-dots" id="tmDots" hidden></div>
     <div class="tm-tot" id="tmTot"></div>
     <div class="tm-btns"><button type="button" id="tmPause"></button><button type="button" id="tmSkip">Skip &#9197;</button><button type="button" id="tmDone">&#10003; Done</button></div>
     <button type="button" class="tm-disc" id="tmDisc">Discard timer</button>
@@ -1820,7 +1844,19 @@ function tmrLoad(){try{const t=JSON.parse(localStorage.getItem(TMR_KEY)||"null")
 const tmrCurPause=()=>TMR&&TMR.pauses.length&&TMR.pauses[TMR.pauses.length-1][1]==null?TMR.pauses[TMR.pauses.length-1]:null;
 const tmrReal=now=>{if(!TMR)return 0;now=now||Date.now();return Math.max(0,now-TMR.started-TMR.pauses.reduce((a,p)=>a+((p[1]||now)-p[0]),0));};
 function intPlan(c){const ph=[];if(c.prep)ph.push({t:"prep",d:c.prep});
+  if(c.circuit){ /* stations: each = rounds of work/rest alternating the station's moves, then cardio, then a block rest (not after the last station) */
+    const S=c.stations,R=c.rounds,M=Math.max(1,c.moves||2);
+    for(let s=1;s<=S;s++){
+      for(let r=1;r<=R;r++){const mi=(r-1)%M,nm=(c.names&&c.names[s-1]&&c.names[s-1][mi])||"";
+        ph.push({t:"work",d:c.work,r,s,m:mi,nm});if(c.rest)ph.push({t:"rest",d:c.rest,r,s});}
+      if(c.cardio)ph.push({t:"cardio",d:c.cardio,s});
+      if(c.brk&&s<S)ph.push({t:"brk",d:c.brk,s});
+    }
+    return ph;}
   for(let i=1;i<=c.rounds;i++){ph.push({t:"work",d:c.work,r:i});if(i<c.rounds&&c.rest)ph.push({t:"rest",d:c.rest,r:i});}return ph;}
+const PH_NAME={prep:"Get ready",work:"Work",rest:"Rest",cardio:"Cardio",brk:"Long rest"};
+const mvLetter=i=>String.fromCharCode(65+i);
+function phLabel(p,c){if(!p)return "";if(p.t==="work"&&c&&c.circuit)return (p.nm||"Move "+mvLetter(p.m))+" \u00B7 cycle "+p.s;return PH_NAME[p.t]||p.t;}
 function intAt(c,ms){const ph=intPlan(c),total=ph.reduce((a,p)=>a+p.d,0)*1000;let acc=0;
   for(let i=0;i<ph.length;i++){const d=ph[i].d*1000;if(ms<acc+d)return {i,ph:ph[i],left:acc+d-ms,next:ph[i+1],total};acc+=d;}
   return {done:true,i:ph.length,total};}
@@ -1829,6 +1865,7 @@ function beep(f,dur,n,gap){if(!SND||!AC)return;n=n||1;gap=gap||.1;
   try{const t0=AC.currentTime+.02;for(let i=0;i<n;i++){const o=AC.createOscillator(),g=AC.createGain(),t=t0+i*(dur+gap);
     o.type="square";o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.3,t+.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.03);}}catch(e){}}
+function say(t){if(!SND||!t)return;try{const u=new SpeechSynthesisUtterance(t);u.rate=1.05;u.lang="en-AU";speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
 async function wakeOn(){try{if(navigator.wakeLock&&!wakeL){wakeL=await navigator.wakeLock.request("screen");wakeL.addEventListener("release",()=>{wakeL=null;});}}catch(e){}}
 function wakeOff(){try{if(wakeL)wakeL.release();}catch(e){}wakeL=null;}
@@ -1836,6 +1873,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&TMR&&!tmr
 function tmrChipTxt(){if(!TMR)return "";const real=tmrReal(),p=tmrCurPause()?" \u00B7 paused":"";
   if(TMR.mode==="watch")return "\u23F1 "+TMR.name+" \u00B7 "+clock(real)+p+" \u2014 open";
   const st=intAt(TMR.cfg,real+TMR.skip);if(st.done)return "\u23F1 "+TMR.name+" \u00B7 done";
+  if(TMR.cfg.circuit)return "\u23F1 "+PH_NAME[st.ph.t]+" "+Math.ceil(st.left/1000)+"s \u00B7 cycle "+(st.ph.s||1)+"/"+TMR.cfg.stations+p+" \u2014 open";
   return "\u23F1 "+(st.ph.t==="prep"?"Get ready":st.ph.t==="work"?"Work":"Rest")+" "+Math.ceil(st.left/1000)+"s \u00B7 round "+(st.ph.r||1)+"/"+TMR.cfg.rounds+p+" \u2014 open";}
 function tmrLoop(){if(tmrIv)return;tmrIv=setInterval(tmrTick,200);tmrTick();}
 function tmrStop(){clearInterval(tmrIv);tmrIv=0;lastI=null;lastSec=null;}
@@ -1847,7 +1885,13 @@ function tmrTick(){
     if(st.done){tmrComplete();return;}
     const sec=Math.ceil(st.left/1000);
     if(!paused){
-      if(lastI!==null&&st.i!==lastI){if(st.ph.t==="work"){beep(988,.45);vib(250);}else{beep(523,.45);vib([120,80,120]);}}
+      if(lastI!==null&&st.i!==lastI){
+        if(st.ph.t==="work"){beep(988,.45);vib(250);}
+        else if(st.ph.t==="cardio"){beep(988,.18,3,.08);vib([200,80,200,80,200]);}
+        else if(st.ph.t==="brk"){beep(440,.7);vib([400,100,400]);}
+        else{beep(523,.45);vib([120,80,120]);}
+        if(TMR.cfg.circuit)say(st.ph.t==="work"?(st.ph.nm||"Go"):st.ph.t==="cardio"?"Cardio":st.ph.t==="brk"?"Rest, next cycle "+(st.ph.s+1):st.ph.t==="rest"?"Rest":"");
+      }
       else if(lastI===st.i&&sec!==lastSec&&sec>=1&&sec<=3)beep(740,.1);
     }
     lastI=st.i;lastSec=sec;
@@ -1858,11 +1902,24 @@ function tmrTick(){
 function tmrRender(real,st,paused){
   const ov=$("tmr");ov.toggleAttribute("data-paused",paused);
   $("tmName").textContent=TMR.name;$("tmPause").textContent=paused?"\u25B6 Resume":"\u23F8 Pause";$("tmSkip").hidden=TMR.mode!=="int";
-  if(TMR.mode==="watch"){ov.dataset.ph="watch";
+  if(TMR.mode==="watch"){ov.dataset.ph="watch";$("tmMv").hidden=true;$("tmDots").hidden=true;
     $("tmPh").textContent=paused?"Paused":kindOf(TMR.kind)[2];$("tmBig").textContent=clock(real);
     $("tmSub").textContent=paused?"Timer stopped \u2014 tap Resume":"Tap Done when you finish";
     $("tmBar").style.width="0";$("tmTot").textContent="Started "+timeStr(TMR.started);return;}
   const ph=st.ph,c=TMR.cfg,nx=st.next;ov.dataset.ph=ph.t;
+  const mv=$("tmMv"),dots=$("tmDots");
+  if(c.circuit){
+    $("tmPh").textContent=paused?"Paused":PH_NAME[ph.t];
+    {const sc=Math.ceil(st.left/1000);$("tmBig").textContent=sc>=60?Math.floor(sc/60)+":"+String(sc%60).padStart(2,"0"):sc;}
+    mv.hidden=false;mv.textContent=ph.t==="work"?(ph.nm||(c.moves>1?"Move "+mvLetter(ph.m):"Go!")):ph.t==="prep"?"Cycle 1 first":ph.t==="cardio"?"Cycle "+ph.s+" finisher":ph.t==="brk"?"Cycle "+(ph.s+1)+" next":"Breathe";
+    const nxt=nx?(nx.t==="work"?(nx.nm||(c.moves>1?"move "+mvLetter(nx.m):"work"))+" "+nx.d+"s":PH_NAME[nx.t].toLowerCase()+" "+(nx.d>=60?clock(nx.d*1000):nx.d+"s")):"";
+    $("tmSub").textContent=(ph.t==="prep"?c.stations+" cycles":"Cycle "+ph.s+" of "+c.stations+(ph.r?" \u00B7 round "+ph.r+" of "+c.rounds:""))+(nx?" \u00B7 next: "+nxt:" \u00B7 last one!");
+    dots.hidden=false;dots.textContent="";
+    for(let i=1;i<=c.stations;i++){const d=mkEl("i");d.className=i<(ph.s||1)?"done":i===(ph.s||1)&&ph.t!=="prep"?"on":"";dots.appendChild(d);}
+    $("tmBar").style.width=(100*(1-st.left/(ph.d*1000))).toFixed(1)+"%";
+    $("tmTot").textContent="Total "+clock(real)+" \u00B7 "+clock(Math.max(0,st.total-real-TMR.skip))+" left";
+    return;}
+  mv.hidden=true;dots.hidden=true;
   $("tmPh").textContent=paused?"Paused":ph.t==="prep"?"Get ready":ph.t==="work"?"Work":"Rest";
   $("tmBig").textContent=Math.ceil(st.left/1000);
   $("tmSub").textContent=(ph.t==="prep"?c.rounds+" rounds":"Round "+ph.r+" of "+c.rounds)+(nx?" \u00B7 next: "+(nx.t==="work"?"work":"rest")+" "+nx.d+"s":" \u00B7 last one!");
@@ -1877,46 +1934,91 @@ function tmrClear(){TMR=null;try{localStorage.removeItem(TMR_KEY);}catch(e){}tmr
 function tmrComplete(){const ms=tmrReal();beep(988,.16,3);vib([200,100,200,100,400]);tmrSaveWorkout(ms,true);}
 function tmrSaveWorkout(ms,full){
   const T=TMR;if(!T)return;const min=Math.max(1,Math.round(ms/6e4));let det={timer:T.mode==="int"?"interval":"stopwatch"},sub=min+" min";
-  if(T.mode==="int"){const st=intAt(T.cfg,ms+T.skip),dr=full?T.cfg.rounds:intPlan(T.cfg).slice(0,st.i).filter(p=>p.t==="work").length;
+  if(T.mode==="int"&&T.cfg.circuit){const c=T.cfg,st=intAt(c,ms+T.skip),pl=intPlan(c),doneIdx=full?pl.length:st.i;
+    const ds=full?c.stations:pl.slice(0,doneIdx).filter(p=>p.t==="cardio").length; /* a station counts once its cardio is done */
+    det={...det,timer:"circuit",stations:c.stations,rounds:c.rounds,moves:c.moves,work:c.work,rest:c.rest,cardio:c.cardio,block_rest:c.brk,names:c.names,done_stations:ds,
+      done_work:pl.slice(0,doneIdx).filter(p=>p.t==="work").length};sub=ds+"/"+c.stations+" cycles \u00B7 "+sub;}
+  else if(T.mode==="int"){const st=intAt(T.cfg,ms+T.skip),dr=full?T.cfg.rounds:intPlan(T.cfg).slice(0,st.i).filter(p=>p.t==="work").length;
     det={...det,work:T.cfg.work,rest:T.cfg.rest,rounds:T.cfg.rounds,done_rounds:dr};sub=dr+"/"+T.cfg.rounds+" rounds \u00B7 "+sub;}
   actAdd({name:T.name,kind:T.kind,minutes:min,done_on:T.day,started_at:new Date(T.started).toISOString(),finished_at:new Date().toISOString(),details:det});
   tmrClear();
   celebrate({custom:{tag:"\u{1F3C1} "+(full?"Workout complete":"Workout logged"),word:pick(["Mission complete","Cave secured","That\u2019s a wrap","Job done","Engine warm"]),sub:T.name+" \u00B7 "+sub}});
 }
-function intCfgGet(){try{const c=JSON.parse(localStorage.getItem(INT_KEY)||"null");if(c&&c.work>0&&c.rounds>0)return c;}catch(e){}
-  return {name:"Custom workout",kind:"hiit",work:40,rest:20,rounds:8,prep:5};}
+function intCfgGet(){let c=null;try{c=JSON.parse(localStorage.getItem(INT_KEY)||"null");}catch(e){}
+  const d={name:"Custom workout",kind:"hiit",work:40,rest:20,rounds:8,prep:5,mode:"int",
+    cc:{name:"Circuit class",stations:6,moves:1,rounds:4,work:40,rest:20,cardio:100,brk:60,prep:10,names:[]}};
+  if(!c||!(c.work>0&&c.rounds>0))return d;
+  c.mode=c.mode||"int";c.cc={...d.cc,...(c.cc||{})};return c;}
+function circTotal(k){return intPlan({...k,circuit:true,prep:0}).reduce((a,p)=>a+p.d,0);}
 function openIntSetup(){
   if(TMR){tmrShow();return;}
   const c=intCfgGet(),ov=$("tmr"),S=$("tmSetup");tmrOpenOverlay();ov.dataset.ph="setup";ov.removeAttribute("data-paused");
   $("tmName").textContent="Interval timer";$("tmHide").textContent="\u2039 Back";$("tmHide").setAttribute("aria-label","Close the interval timer");
-  $("tmRun").hidden=true;S.hidden=false;S.textContent="";
-  const inp=mkEl("input","ac-in");inp.type="text";inp.maxLength=60;inp.value=c.name;inp.setAttribute("aria-label","Workout name");
-  const kinds=mkEl("div","ac-chips");
-  const paintK=()=>[...kinds.children].forEach(b=>b.classList.toggle("on",b.dataset.k===c.kind));
-  KINDS.forEach(([k,e,l])=>{const b=mkEl("button","",e+" "+l);b.type="button";b.dataset.k=k;b.onclick=()=>{c.kind=k;paintK();};kinds.appendChild(b);});paintK();
-  const sum=mkEl("div","tm-sum"),steps={};
-  const total=()=>c.rounds*c.work+(c.rounds-1)*c.rest;
-  const paintSum=()=>{sum.textContent=c.rounds+" rounds of "+c.work+"s work / "+c.rest+"s rest \u00B7 "+clock(total()*1000)+" total (+"+c.prep+"s to get ready)";
-    Object.keys(steps).forEach(k=>{steps[k].value=c[k];});[...qs.children].forEach(b=>b.classList.toggle("on",b.dataset.q===c.work+"/"+c.rest+"/"+c.rounds));};
-  const mkStep=(lab,hint,k,mn,mx,stp)=>{const w=mkEl("div","tm-step"),l=mkEl("div");l.append(mkEl("span","",lab),mkEl("small","",hint));
-    const ctl=mkEl("div","ctl"),dn=mkEl("button","","\u2212"),inp2=mkEl("input"),up=mkEl("button","","+");
-    inp2.type="number";inp2.inputMode="numeric";inp2.min=mn;inp2.max=mx;inp2.value=c[k];inp2.setAttribute("aria-label",lab);steps[k]=inp2;
-    const set=v=>{c[k]=Math.max(mn,Math.min(mx,Math.round(+v||0)));paintSum();};
-    dn.type=up.type="button";dn.setAttribute("aria-label","Less "+lab.toLowerCase());up.setAttribute("aria-label","More "+lab.toLowerCase());
-    dn.onclick=()=>set(c[k]-stp);up.onclick=()=>set(c[k]+stp);inp2.onchange=()=>set(inp2.value);
-    ctl.append(dn,inp2,up);w.append(l,ctl);return w;};
-  const qs=mkEl("div","ac-chips");
-  [[40,20,8,"40/20 \u00D7 8"],[30,30,10,"30/30 \u00D7 10"],[45,15,12,"45/15 \u00D7 12"],[20,10,8,"Tabata 20/10 \u00D7 8"]].forEach(([w,r,n,t])=>{
-    const b=mkEl("button","",t);b.type="button";b.dataset.q=w+"/"+r+"/"+n;b.onclick=()=>{c.work=w;c.rest=r;c.rounds=n;paintSum();};qs.appendChild(b);});
-  const go=mkEl("button","tm-go","\u25B6 Start");go.type="button";
-  S.append(mkEl("div","ac-lab","Name"),inp,mkEl("div","ac-lab","Type"),kinds,mkEl("div","ac-lab","Quick picks"),qs,
-    mkStep("Work","seconds",  "work",5,600,5),mkStep("Rest","seconds","rest",0,600,5),mkStep("Rounds","repeats","rounds",1,99,1),sum,go);
-  paintSum();
-  go.onclick=()=>{c.name=inp.value.trim().replace(/\s+/g," ").slice(0,60)||"Custom workout";
-    try{localStorage.setItem(INT_KEY,JSON.stringify(c));}catch(e){}
-    audioOn();beep(880,.12);
-    TMR={mode:"int",name:c.name,kind:c.kind,day:today(),started:Date.now(),pauses:[],skip:0,cfg:{work:c.work,rest:c.rest,rounds:c.rounds,prep:c.prep}};
-    tmrSave();lastI=null;tmrShow();wakeOn();};
+  $("tmRun").hidden=true;S.hidden=false;
+  const draw=()=>{S.textContent="";
+    const mode=mkEl("div","tm-mode");
+    [["int","Intervals"],["circuit","Circuit"]].forEach(([m,l])=>{const b=mkEl("button",c.mode===m?"on":"",l);b.type="button";b.onclick=()=>{c.mode=m;draw();};mode.appendChild(b);});
+    S.appendChild(mode);
+    const k=c.mode==="circuit"?c.cc:c;
+    const inp=mkEl("input","ac-in");inp.type="text";inp.maxLength=60;inp.value=k.name||"";inp.setAttribute("aria-label","Workout name");inp.oninput=()=>{k.name=inp.value;};
+    const kinds=mkEl("div","ac-chips");if(c.mode==="circuit"&&!c.ccKind)c.ccKind="class";
+    const curK=()=>c.mode==="circuit"?c.ccKind:c.kind;
+    const paintK=()=>[...kinds.children].forEach(b=>b.classList.toggle("on",b.dataset.k===curK()));
+    KINDS.forEach(([kk,e,l])=>{const b=mkEl("button","",e+" "+l);b.type="button";b.dataset.k=kk;b.onclick=()=>{if(c.mode==="circuit")c.ccKind=kk;else c.kind=kk;paintK();};kinds.appendChild(b);});paintK();
+    const sum=mkEl("div","tm-sum"),steps={};
+    const mkStep=(lab,hint,key,mn,mx,stp,fmt)=>{const w=mkEl("div","tm-step"),l=mkEl("div");l.append(mkEl("span","",lab),mkEl("small","",hint));
+      const ctl=mkEl("div","ctl"),dn=mkEl("button","","\u2212"),inp2=mkEl("input"),up=mkEl("button","","+");
+      inp2.type="number";inp2.inputMode="numeric";inp2.min=mn;inp2.max=mx;inp2.value=k[key];inp2.setAttribute("aria-label",lab);steps[key]=inp2;
+      const set=v=>{k[key]=Math.max(mn,Math.min(mx,Math.round(+v||0)));paintSum();if(key==="stations"||key==="moves")paintNames();};
+      dn.type=up.type="button";dn.setAttribute("aria-label","Less "+lab.toLowerCase());up.setAttribute("aria-label","More "+lab.toLowerCase());
+      dn.onclick=()=>set(k[key]-stp);up.onclick=()=>set(k[key]+stp);inp2.onchange=()=>set(inp2.value);
+      ctl.append(dn,inp2,up);w.append(l,ctl);return w;};
+    const qs=mkEl("div","ac-chips");
+    let names=null;const paintNames=()=>{if(!names)return;const box=names.querySelector(".nb");box.textContent="";
+      k.names=k.names||[];
+      for(let i=0;i<k.stations;i++){k.names[i]=k.names[i]||[];const row=mkEl("div","tm-nrow");row.style.gridTemplateColumns="64px repeat("+k.moves+",1fr)";row.appendChild(mkEl("b","","Cycle "+(i+1)));
+        for(let m=0;m<k.moves;m++){const x=mkEl("input","ac-in");x.type="text";x.maxLength=40;x.placeholder=k.moves>1?"Move "+mvLetter(m):"Exercise";x.value=k.names[i][m]||"";
+          x.setAttribute("aria-label","Cycle "+(i+1)+(k.moves>1?" move "+mvLetter(m):" exercise"));x.oninput=()=>{k.names[i][m]=x.value.slice(0,40);};row.appendChild(x);}
+        box.appendChild(row);}};
+    let paintSum;
+    if(c.mode==="circuit"){
+      paintSum=()=>{const t=circTotal(k);
+        sum.textContent=k.stations+" cycles \u00D7 ("+k.rounds+" \u00D7 "+k.work+"s/"+k.rest+"s"+(k.cardio?" + "+clock(k.cardio*1000)+" cardio":"")+")"+(k.brk?" \u00B7 "+clock(k.brk*1000)+" rest between":"")+" \u00B7 "+clock(t*1000)+" total";
+        Object.keys(steps).forEach(x=>{steps[x].value=k[x];});
+        [...qs.children].forEach(b=>b.classList.toggle("on",b.dataset.q===[k.stations,k.rounds,k.work,k.rest,k.cardio,k.brk].join("/")));};
+      [[6,4,40,20,100,60,"Your class \u00B7 6 cycles"],[5,4,40,20,100,60,"5 cycles"],[6,4,45,15,60,60,"45/15 + 1:00 cardio"]].forEach(([st,r,w,re,ca,br,t])=>{
+        const b=mkEl("button","",t);b.type="button";b.dataset.q=[st,r,w,re,ca,br].join("/");b.onclick=()=>{Object.assign(k,{stations:st,rounds:r,work:w,rest:re,cardio:ca,brk:br});paintSum();paintNames();};qs.appendChild(b);});
+      names=mkEl("details","tm-names");names.append(mkEl("summary","","Name the exercises (optional)"),mkEl("div","nb"));
+      S.append(mkEl("div","ac-lab","Name"),inp,mkEl("div","ac-lab","Type"),kinds,mkEl("div","ac-lab","Quick picks"),qs,
+        mkStep("Cycles","one after another","stations",1,20,1),
+        mkStep("Rounds","work + rest, per cycle","rounds",1,20,1),
+        mkStep("Work","seconds","work",5,600,5),mkStep("Rest","seconds after each round","rest",0,600,5),
+        mkStep("Cardio","seconds at the end of each cycle","cardio",0,900,10),
+        mkStep("Rest between","seconds between cycles","brk",0,600,10),
+        mkStep("Exercises","per cycle, alternating","moves",1,3,1),
+        names,sum);
+      paintNames();
+    }else{
+      paintSum=()=>{sum.textContent=k.rounds+" rounds of "+k.work+"s work / "+k.rest+"s rest \u00B7 "+clock((k.rounds*k.work+(k.rounds-1)*k.rest)*1000)+" total (+"+k.prep+"s to get ready)";
+        Object.keys(steps).forEach(x=>{steps[x].value=k[x];});[...qs.children].forEach(b=>b.classList.toggle("on",b.dataset.q===k.work+"/"+k.rest+"/"+k.rounds));};
+      [[40,20,8,"40/20 \u00D7 8"],[30,30,10,"30/30 \u00D7 10"],[45,15,12,"45/15 \u00D7 12"],[20,10,8,"Tabata 20/10 \u00D7 8"]].forEach(([w,r,n,t])=>{
+        const b=mkEl("button","",t);b.type="button";b.dataset.q=w+"/"+r+"/"+n;b.onclick=()=>{k.work=w;k.rest=r;k.rounds=n;paintSum();};qs.appendChild(b);});
+      S.append(mkEl("div","ac-lab","Name"),inp,mkEl("div","ac-lab","Type"),kinds,mkEl("div","ac-lab","Quick picks"),qs,
+        mkStep("Work","seconds","work",5,600,5),mkStep("Rest","seconds","rest",0,600,5),mkStep("Rounds","repeats","rounds",1,99,1),sum);
+    }
+    const go=mkEl("button","tm-go","\u25B6 Start");go.type="button";S.appendChild(go);
+    paintSum();
+    go.onclick=()=>{try{localStorage.setItem(INT_KEY,JSON.stringify(c));}catch(e){}
+      audioOn();beep(880,.12);say(" ");
+      let cfg,name,kind;
+      if(c.mode==="circuit"){const q=c.cc;name=(q.name||"").trim().replace(/\s+/g," ").slice(0,60)||"Circuit class";kind=c.ccKind||"class";
+        const nm=(q.names||[]).slice(0,q.stations).map(r=>(r||[]).slice(0,q.moves).map(x=>String(x||"").trim()));
+        cfg={circuit:true,stations:q.stations,moves:q.moves,rounds:q.rounds,work:q.work,rest:q.rest,cardio:q.cardio,brk:q.brk,prep:q.prep,names:nm};}
+      else{name=(c.name||"").trim().replace(/\s+/g," ").slice(0,60)||"Custom workout";kind=c.kind;cfg={work:c.work,rest:c.rest,rounds:c.rounds,prep:c.prep};}
+      TMR={mode:"int",name,kind,day:today(),started:Date.now(),pauses:[],skip:0,cfg};
+      tmrSave();lastI=null;tmrShow();wakeOn();};
+  };
+  draw();
 }
 $("tmr").addEventListener("pointerdown",audioOn);
 $("tmHide").onclick=()=>{if(TMR)tmrHide();else{tmrHide();}};
