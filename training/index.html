@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="2026-12-22e">
+<meta name="build" content="2026-12-22f">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0B0D10">
@@ -726,6 +726,31 @@ html.v-home .topbar{grid-template-columns:44px 1fr 44px}
 .cx-row.hd .cx-u{font-size:0}
 .cx-row.hd .cx-u::before{content:"times";font-family:var(--mono);font-size:11px;color:var(--muted)}
 .cx.rnd>.cx-row:not(.hd){margin-left:10px}
+
+.hm-qs{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:10px;width:100%;min-height:64px;padding:10px 14px;border-radius:16px;border:1px solid rgba(184,255,59,.45);background:rgba(184,255,59,.07);color:var(--ink);text-align:left;cursor:pointer}
+.hm-qs[hidden]{display:none}
+.hm-qs .p{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(110deg,var(--win),#38E1FF);color:#0B0D10;font-size:18px}
+.hm-qs b{display:block;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:.03em;text-transform:uppercase}
+.hm-qs small{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.hm-wk{display:grid;gap:10px;width:100%;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:#101317;color:var(--ink);text-align:left;cursor:pointer}
+.wk-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.wk-h b{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.05em;text-transform:uppercase}
+.wk-h span{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.wk-d{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wk-c{display:grid;justify-items:center;gap:5px}
+.wk-c small{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.wk-c i{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.14)}
+.wk-c i.on{border-color:transparent;box-shadow:0 0 12px -2px rgba(255,255,255,.25)}
+.wk-c.now small{color:var(--ink);font-weight:700}
+.wk-c.now i:not(.on){border-color:rgba(255,255,255,.45);border-style:dashed}
+.wk-c.fut i{opacity:.4}
+
+.ac-toast{display:flex;align-items:center;gap:12px}
+.ac-undo{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--win);background:none;color:var(--win);font-weight:700;cursor:pointer}
+.hm-t{min-height:78px;padding:10px 14px}
+.hm-t .e{font-size:32px}
+.hm-t b{font-size:25px}
+.hm-q{font-size:24px}
 /* timer overlay */
 .tmr{position:fixed;inset:0;z-index:97;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;background:#0B0D10;transition:background .4s;
   padding:max(16px,calc(env(safe-area-inset-top,0px) + 8px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -810,7 +835,9 @@ button.at-it{cursor:pointer;font-family:inherit}
     <button class="hm-t" id="hmW" type="button" style="--k:#FF4136"><span class="e" aria-hidden="true">🏋️</span><span class="t"><b>Weights</b><small id="hmWs">Machine session, set by set</small></span><i aria-hidden="true">&#8250;</i></button>
     <button class="hm-t" id="hmT" type="button" style="--k:#FFD24C"><span class="e" aria-hidden="true">⏱</span><span class="t"><b>Timer</b><small id="hmTs">Intervals or your circuit class</small></span><i aria-hidden="true">&#8250;</i></button>
     <button class="hm-t" id="hmL" type="button" style="--k:#38E1FF"><span class="e" aria-hidden="true">✍️</span><span class="t"><b>Log it</b><small>Something you already did</small></span><i aria-hidden="true">&#8250;</i></button>
+    <button class="hm-qs" id="hmQs" type="button" hidden></button>
     <div class="hm-today" id="hmToday"></div>
+    <button class="hm-wk" id="hmWk" type="button" aria-label="This week — open your stats"></button>
   </section>
   <details class="rules-d" id="rulesD"><summary>Session rules</summary>
   <p class="rules-tag">Full body · machines first · shape over size</p>
@@ -1857,8 +1884,10 @@ function actAskDel(r){
   pickSheet("Delete "+r.name+"?",r.minutes+" min \u00B7 "+shortDate(r.done_on)+". This can\u2019t be undone.",[["del","\u{1F5D1} Delete"]],()=>{actDel(r.client_id);actToast("Deleted");});
 }
 let toastT=0;
-function actToast(t){let e=$("acToast");if(!e){e=mkEl("div","ac-toast");e.id="acToast";e.setAttribute("role","status");document.body.appendChild(e);}
-  e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true;},3200);}
+function actToast(t,undo){let e=$("acToast");if(!e){e=mkEl("div","ac-toast");e.id="acToast";e.setAttribute("role","status");document.body.appendChild(e);}
+  e.textContent=t;e.hidden=false;clearTimeout(toastT);
+  if(undo){const u=mkEl("button","ac-undo","Undo");u.type="button";u.onclick=()=>{e.hidden=true;undo();};e.appendChild(u);}
+  toastT=setTimeout(()=>{e.hidden=true;},undo?6000:3200);}
 
 /* ---------- Today box: today's other training + buttons ---------- */
 function paintActs(){
@@ -1911,7 +1940,8 @@ function openActSheet(){
     if(!n){msg.textContent="Pick or type what you did.";return;}
     if(!(mv>=1&&mv<=600)){msg.textContent="Add how many minutes (1\u2013600).";return;}
     if(d>today()){msg.textContent="That day hasn\u2019t happened yet.";return;}
-    m.hidden=true;actAdd({name:n,kind:guessKind(n),minutes:mv,done_on:d});actToast("\u2713 "+n+" \u00B7 "+mv+" min logged"+(d!==today()?" for "+shortDate(d):""));};
+    m.hidden=true;const row=actAdd({name:n,kind:guessKind(n),minutes:mv,done_on:d});
+    actToast("\u2713 "+n+" \u00B7 "+mv+" min logged"+(d!==today()?" for "+shortDate(d):""),()=>{actDel(row.client_id);actToast("Removed");});};
 }
 
 /* ---------- timer: stopwatch for a class, or work/rest intervals with beeps. State lives in localStorage so it survives the app closing ---------- */
@@ -2103,7 +2133,11 @@ function openIntSetup(){
     const go=mkEl("button","tm-go","\u25B6 Start");go.type="button";
     S.append(mkEl("div","ac-lab","Name (optional)"),nm,go);
     paint();
-    go.onclick=()=>{try{localStorage.setItem(INT_KEY,JSON.stringify(c));}catch(e){}
+    go.onclick=()=>startFromCfg(c);
+  };
+  draw();
+}
+function startFromCfg(c){try{localStorage.setItem(INT_KEY,JSON.stringify(c));}catch(e){}
       audioOn();beep(880,.12);say(" ");
       let cfg,name,kind;
       if(c.mode==="circuit"){const q=c.cc;name=(q.name||"").trim().replace(/\s+/g," ").slice(0,60)||"Circuit class";kind="class";
@@ -2111,9 +2145,7 @@ function openIntSetup(){
         cfg={circuit:true,stations:q.stations,moves:q.moves,rounds:q.rounds,work:q.work,rest:q.rest,cardio:q.cardio,brk:q.brk,prep:q.prep,names:nmz};}
       else{name=(c.name||"").trim().replace(/\s+/g," ").slice(0,60)||"Custom workout";kind="hiit";cfg={work:c.work,rest:c.rest,rounds:c.rounds,prep:c.prep};}
       TMR={mode:"int",name,kind,day:today(),started:Date.now(),pauses:[],skip:0,cfg};
-      tmrSave();lastI=null;tmrShow();wakeOn();};
-  };
-  draw();
+      tmrSave();lastI=null;tmrOpenOverlay();tmrShow();wakeOn();
 }
 $("tmr").addEventListener("pointerdown",audioOn);
 $("tmHide").onclick=()=>{if(TMR)tmrHide();else{tmrHide();}};
@@ -2458,8 +2490,34 @@ document.querySelector(".topbar .back").addEventListener("click",e=>{if(document
 $("hmW").onclick=goWeights;
 $("hmT").onclick=()=>{openIntSetup();};
 $("hmL").onclick=()=>{openActSheet();};
+$("hmWk").onclick=()=>openStats(true,"stAll");
+$("hmQs").onclick=()=>{let c=null;try{c=JSON.parse(localStorage.getItem(INT_KEY)||"null");}catch(e){}if(!c||TMR)return;startFromCfg(c);};
+function paintWeek(){
+  const el=$("hmWk");if(!el)return;let D;try{D=trainDays();}catch(e){return;}
+  const ws=weekStart(),t=today();el.textContent="";
+  const head=mkEl("div","wk-h");let n=0,min=0;
+  const row=mkEl("div","wk-d");
+  for(let i=0;i<7;i++){const d=new Date(Date.parse(ws+"T12:00:00Z")+i*864e5).toISOString().slice(0,10),v=D.get(d);
+    const c=mkEl("span","wk-c"+(d===t?" now":"")+(d>t?" fut":""));c.appendChild(mkEl("small","","MTWTFSS"[i]));
+    const dot=mkEl("i");
+    if(v){n++;min+=v.min;const ks=[...new Set(v.items.map(it=>it.kind))];dot.style.background=ks.length>1?"conic-gradient("+ks.map((k,j)=>kindOf(k)[3]+" "+(j*100/ks.length)+"% "+((j+1)*100/ks.length)+"%").join(",")+")":kindOf(ks[0])[3];dot.className="on";}
+    c.appendChild(dot);row.appendChild(c);}
+  head.append(mkEl("b","","This week"),mkEl("span","",n?n+" day"+(n===1?"":"s")+" \u00B7 "+fmtHM(min):"Nothing yet \u2014 today\u2019s a good day"));
+  el.append(head,row);
+}
+function paintQuick(){
+  const b=$("hmQs");if(!b)return;
+  if(TMR){b.hidden=true;return;}
+  let c=null;try{c=JSON.parse(localStorage.getItem(INT_KEY)||"null");}catch(e){}
+  if(!c){b.hidden=true;return;}
+  const circ=c.mode==="circuit"&&c.cc,k=circ?c.cc:c;
+  const name=(k.name||"").trim()||(circ?"Circuit class":"Custom workout");
+  const tot=circ?circTotal(k):(k.rounds*k.work+(k.rounds-1)*k.rest);
+  b.hidden=false;b.textContent="";
+  b.append(mkEl("span","p","\u25B6"),(()=>{const t=mkEl("span","t");t.append(mkEl("b","","Start "+name+" again"),mkEl("small","",(circ?k.stations+" cycles \u00B7 ":k.rounds+" rounds \u00B7 ")+clock(tot*1000)));return t;})());
+}
 function paintHome(){
-  if(!$("hmWs"))return;
+  if(!$("hmWs"))return;paintWeek();paintQuick();
   const done=ORDER.filter(o=>isDone(o.key)).length,sets=ORDER.reduce((a,o)=>a+todaySets(o.key),0);
   $("hmWs").textContent=SESS&&SESS.started_at&&!SESS.finished_at?"Session running \u00B7 "+done+"/"+ORDER.length+" done":
     SESS&&SESS.finished_at?"Finished today \u00B7 "+sets+" set"+(sets===1?"":"s"):done?done+"/"+ORDER.length+" done today":"Machine session, set by set";
