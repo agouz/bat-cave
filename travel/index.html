@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#06070B">
-<meta name="build" content="travel-2">
+<meta name="build" content="travel-3">
 <title>Travel Map</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
@@ -228,7 +228,6 @@ const SUPABASE_URL="https://kkdwsbbvgvklxqqumcdw.supabase.co";
 const ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrZHdzYmJ2Z3ZrbHhxcXVtY2R3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE5MTk0NzYsImV4cCI6MjA5NzQ5NTQ3Nn0.EQlC5F3LzU0uMsRlBcgBPxZg_vWiNXuRIo1J9urTo_Q";
 const sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SUPABASE_URL,ANON_KEY):null;
 const $=id=>document.getElementById(id);
-const HOME=[151.21,-33.87];          /* Sydney, for the "farthest from home" stat */
 const WORLD=195;                     /* UN members + observers */
 const CONT={AS:'Asia',EU:'Europe',AF:'Africa',NA:'North America',SA:'South America',OC:'Oceania',AN:'Antarctica'};
 /* ISO 3166: alpha2 : numeric (world-atlas feature id) : continent : name */
@@ -239,6 +238,8 @@ const flag=a=>a&&a.length===2?String.fromCodePoint(...[...a.toUpperCase()].map(c
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 let trips=[],visits=[],byCountry=new Map(),cities=new Map(),tripById=new Map();
+let HOME=null,HOME_NAME='';  /* read from travel_settings; the farthest stat hides without it */
+function km(a,b){const R=6371,r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r;const h=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 let mode='countries',globe=false,focus=null,features=[],T=d3.zoomIdentity,replaying=false;
 
 /* ---------- dates ---------- */
@@ -262,7 +263,6 @@ function fmtRange(a,b,prec){
 }
 const monYr=s=>{if(!s)return '';const d=pd(s);return MON[d.getUTCMonth()]+' '+d.getUTCFullYear();};
 function nightsOf(v){if(v.date_precision!=='day'||!v.start_date||!v.end_date||v.kind!=='stay')return [];const a=dayN(v.start_date),b=dayN(v.end_date),r=[];for(let i=a;i<b;i++)r.push(i);return r;}
-function km(a,b){const R=6371,r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r;const h=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 
 /* ---------- derive ---------- */
 function isReal(v){return v.kind!=='transit'&&v.certainty!=='uncertain';}
@@ -294,8 +294,8 @@ function renderStats(){
   const cityN=[...cities.values()].filter(m=>m.status==='visited').length;
   const conts=new Set(vc.map(c=>(ISO[c.iso2]||{}).cont).filter(Boolean));
   const allN=new Set();visits.filter(v=>v.certainty!=='uncertain').forEach(v=>nightsOf(v).forEach(n=>allN.add(n)));
-  let far=null;visits.filter(isReal).forEach(v=>{if(v.lat==null)return;const d=km(HOME,[v.lng,v.lat]);if(!far||d>far.d)far={d,v};});
   const realTrips=trips.filter(t=>tripVisits(t.id).some(isReal)).length;
+  let far=null;if(HOME)visits.filter(isReal).forEach(v=>{if(v.lat==null)return;const d=km(HOME,[v.lng,v.lat]);if(!far||d>far.d)far={d,v};});
   const pct=(vc.length/WORLD*100);
   const S=$("stats");S.textContent='';
   const add=(cls,c,n,lab,sm,bar)=>{const d=document.createElement('div');d.className='st '+cls;d.style.setProperty('--c',c);
@@ -308,7 +308,7 @@ function renderStats(){
   add('','var(--rose)',realTrips,'Trips');
   add('','var(--violet)',conts.size,'Continents',[...conts].map(c=>CONT[c]).join(', '));
   add('','var(--ember)',allN.size,'Nights away','with exact dates');
-  if(far)add('big','var(--gold)',Math.round(far.d),'Km farthest',far.v.city+', '+far.v.country);
+  if(far)add('big','var(--gold)',Math.round(far.d),'Km from '+(HOME_NAME||'home'),far.v.city+', '+far.v.country);
 }
 
 /* ---------- map ---------- */
@@ -741,7 +741,8 @@ function toast(t){const x=$("toast");x.textContent=t;x.hidden=false;clearTimeout
 
 /* ---------- load ---------- */
 async function load(keepView){
-  const [a,b]=await Promise.all([sb.from('travel_trips').select('*').order('start_date',{ascending:false}),sb.from('travel_visits').select('*').order('start_date',{ascending:true}).limit(5000)]);
+  const [a,b,c]=await Promise.all([sb.from('travel_trips').select('*').order('start_date',{ascending:false}),sb.from('travel_visits').select('*').order('start_date',{ascending:true}).limit(5000),sb.from('travel_settings').select('home_name,home_lat,home_lng').eq('id',1).maybeSingle()]);
+  const hs=c&&!c.error&&c.data;HOME=(hs&&hs.home_lat!=null&&hs.home_lng!=null)?[hs.home_lng,hs.home_lat]:null;HOME_NAME=(hs&&hs.home_name)||'';
   if(a.error||b.error){const m=$("msg");m.classList.add('err');m.textContent='Couldn’t load your travels: '+((a.error||b.error).message);return;}
   trips=a.data||[];visits=b.data||[];derive();
   renderStats();renderStamps();renderTrips();
