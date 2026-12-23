@@ -15,7 +15,7 @@ Personal apps for one user (owner GitHub login `agouz`). Static single-file PWAs
 - Defer init in the auth callback with `setTimeout`, or supabase-js deadlocks.
 - OAuth `redirectTo` is `location.origin + location.pathname`. Supabase Redirect URLs must include `https://agouz.github.io/bat-cave/**`.
 - Every app has a full-width **Back** button back to the hub, styled like the hub's.
-- Mobile first (about 390px wide), safe-area insets, 44px minimum touch targets, dark theme in the hub. With `viewport-fit=cover`, pad the top by `env(safe-area-inset-top)` (Dynamic Island) and give sticky bars `top: env(safe-area-inset-top)`; Training also draws a fixed backdrop strip over the status-bar area so content doesn't scroll visibly under the island.
+- Mobile first (about 390px wide), safe-area insets, 44px minimum touch targets, dark theme in the hub. With `viewport-fit=cover`, pad the top by `env(safe-area-inset-top)` (Dynamic Island) and give sticky bars `top: env(safe-area-inset-top)`; Every app draws a fixed backdrop strip over the status-bar area (`body::after`, height `env(safe-area-inset-top)`; Travel uses `.island`) so content doesn't scroll visibly under the island. Every sticky bar uses `top: env(safe-area-inset-top)` (or pads itself by it), and every sheet/overlay caps its height at `calc(100dvh - env(safe-area-inset-top) - 12px)` with `box-sizing:border-box`, so its top is always reachable. Every page needs `viewport-fit=cover`, or the insets read as 0 on iPhone. Check new screens headless at 393×852 with `env(safe-area-inset-top)` replaced by 59px: at the top, scrolled down, and scrolled back up.
 
 ## Apps
 

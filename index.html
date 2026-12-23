@@ -150,6 +150,8 @@ button{font-family:inherit;color:inherit;}
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--stone-2);border:1px solid var(--line);padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;font-size:15px;}
 #toast.on{opacity:1;}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;}}
+/* safe-top layer: a backdrop over the status bar so nothing scrolls visibly under the Dynamic Island; sticky bars sit below it */
+body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:9000;background:var(--bg);pointer-events:none}
 </style>
 </head>
 <body>

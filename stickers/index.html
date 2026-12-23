@@ -249,6 +249,8 @@ select:focus,input[type=text]:focus{outline:none;border-color:var(--acc);box-sha
 #authGate{background:var(--ink)}
 .gh-btn{background:var(--holo);background-size:200% 100%;animation:holo 4s linear infinite;color:#0A0B12;border-radius:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* safe-top layer: a backdrop over the status bar so nothing scrolls visibly under the Dynamic Island; sticky bars sit below it */
+body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:9000;background:var(--ink);pointer-events:none}
 </style>
 </head>
 <body>

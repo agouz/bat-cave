@@ -98,7 +98,7 @@ details.sum .mdcard{border:none;border-top:1px solid var(--line);border-radius:0
 .foot{margin-top:18px;font-size:12px;color:var(--dim);text-align:center;line-height:1.5}
 
 /* top nav */
-.nav{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0 4px;padding:4px;background:rgba(18,21,26,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0 4px;padding:4px;background:rgba(18,21,26,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px}
 .nav a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;color:var(--dim);text-decoration:none;font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase}
 .nav a.on{background:var(--stone-2);color:var(--gold)}
 .card{background:var(--stone);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:10px}
@@ -177,6 +177,8 @@ details.tbl th:first-child,details.tbl td:first-child{text-align:left}
 .chips button.on{border-color:var(--gold);color:var(--text)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+/* safe-top layer: a backdrop over the status bar so nothing scrolls visibly under the Dynamic Island; sticky bars sit below it */
+body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:9000;background:var(--bg);pointer-events:none}
 </style>
 </head>
 <body>
