@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="2026-12-22f">
+<meta name="build" content="2026-12-23a">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0B0D10">
@@ -311,11 +311,11 @@ footer{color:var(--muted)}
 .sh-mus{font-size:13px;font-weight:600;color:#FF7B70;letter-spacing:.02em}
 .sh-nav{grid-template-columns:auto auto 1fr}
 .sh-nav #shAll{display:grid;place-items:center;color:#FF9A90}
-.sheet-card.picking{overflow:hidden}
+.sheet-card.picking{overflow:hidden;height:calc(100dvh - env(safe-area-inset-top,0px) - 12px)}
 .pick{position:absolute;inset:0;z-index:5;overflow:auto;border-radius:inherit;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px));
   background:linear-gradient(180deg,#1A1E25,#0F1216 50%);animation:pickIn .25s cubic-bezier(.2,.8,.2,1) both}
 @keyframes pickIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
-.pick-h{display:flex;align-items:center;justify-content:space-between}
+.pick-h{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-18px;z-index:2;margin:-18px -16px 0;padding:14px 16px 10px;background:#1A1E25;border-bottom:1px solid rgba(255,255,255,.06)}
 .pick-h b{font-family:var(--hero);font-weight:800;font-size:34px;text-transform:uppercase;line-height:1}
 .pick-x{width:44px;height:44px;border:none;background:none;color:var(--muted);font-size:30px;cursor:pointer}
 .pick-g{display:flex;justify-content:space-between;margin:16px 2px 8px;font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -1542,7 +1542,10 @@ function openPick(){
   p.querySelectorAll(".pick-g").forEach(l=>{const gi=+l.dataset.g,items=ORDER.filter(o=>o.gi===gi),d=items.filter(o=>isDone(o.key)).length;
     l.lastChild.textContent=d?(d===items.length?"\u2713":d+"/"+items.length):"";});
   SHCARD.scrollTop=0;SHCARD.classList.add("picking");p.hidden=false;p.scrollTop=0;
-  const cur=p.querySelector(".pk.cur");if(cur)cur.scrollIntoView({block:"center"});
+  /* scroll only the picker (scrollIntoView also scrolled the sheet/page and pushed the top under the Dynamic Island) */
+  const cur=p.querySelector(".pk.cur");
+  if(cur){const pr=p.getBoundingClientRect(),cr=cur.getBoundingClientRect();p.scrollTop=Math.max(0,p.scrollTop+cr.top-pr.top-(p.clientHeight-cr.height)/2);}
+  SHCARD.scrollTop=0;window.scrollTo(0,window.scrollY);
 }
 function closePick(){$("shPick").hidden=true;SHCARD.classList.remove("picking");}
 $("shPos").addEventListener("click",openPick);
