@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080A">
-<meta name="build" content="lore-2">
+<meta name="build" content="lore-3">
 <title>Middle-earth</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
@@ -232,6 +232,12 @@ h1 span{color:var(--gold);display:block;font-size:.5em;letter-spacing:.08em;marg
 .evnav button:disabled{opacity:.3}
 .seen{font-size:11px;font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--cS);margin-left:6px}
 .upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:95;min-height:48px;padding:0 18px;border-radius:999px;border:none;background:var(--gold);color:#17120A;font-family:var(--display);font-weight:800;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 10px 30px rgba(0,0,0,.6);cursor:pointer}
+.tree{border:1px solid var(--line);border-radius:18px;background:var(--stone);margin-bottom:12px;overflow:hidden}
+.tree h3{margin:0;padding:14px 16px 2px;font-family:var(--display);font-weight:800;font-size:22px;text-transform:uppercase}
+.tree p{margin:0 16px 4px;color:var(--dim);font-size:14px;line-height:1.4}
+.tree svg{display:block;width:100%;height:auto}
+.tree .tn{cursor:pointer}
+.tree text{font-family:var(--body);pointer-events:none}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.25s;background:var(--stone-3);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:15px;z-index:99;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -401,9 +407,10 @@ function originOk(e,f){if(f==='all')return true;if(f==='B')return e.books.length
 function filterChips(cur,target){const opts=[['all','All'],['B','In the books'],['S','In the show'],['F','In the films'],['new','Show-only']];
   return '<div class="chips" style="margin:8px 0 4px">'+opts.map(([k,l])=>'<button class="fchip" type="button" data-f="'+k+'" data-t="'+target+'" aria-pressed="'+(cur===k)+'">'+(k.length===1?'<i class="dot '+k+'"></i>':'')+l+'</button>').join('')+'</div>';}
 function renderPeople(){
+  if(PEOPLE_MODE==='trees')return renderBloodlines();
   const ps=D.ents.filter(e=>e.kind==='person'&&originOk(e,PEOPLE_F));
   const groups={};ps.forEach(e=>{const g=groupOf(e);(groups[g]=groups[g]||[]).push(e);});
-  let h=recentHtml()+filterChips(PEOPLE_F,'people');
+  let h=peopleSeg()+recentHtml()+filterChips(PEOPLE_F,'people');
   ['Powers','Elves','Men','Dwarves','Hobbits & Harfoots','Orcs','Others'].forEach(g=>{const l=groups[g];if(!l)return;l.sort((a,b)=>degree(b.id)-degree(a.id));
     h+='<div class="sec"><span>'+esc(g)+'</span><span>'+l.length+'</span></div><div class="list">'+l.map(e=>rowHtml(e)).join('')+'</div>';});
   const races=D.ents.filter(e=>(e.kind==='race'||e.kind==='group')&&originOk(e,PEOPLE_F)).sort((a,b)=>degree(b.id)-degree(a.id));
@@ -502,6 +509,37 @@ async function checkUpdate(){if(Date.now()-lastChk<60000)return;lastChk=Date.now
     if(m&&m[1]!==BUILD&&!document.querySelector('.upd')){const b=document.createElement('button');b.className='upd';b.textContent='New version — tap to update';b.onclick=()=>location.reload();document.body.appendChild(b);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
 setTimeout(checkUpdate,5000);setInterval(checkUpdate,300000);
+
+/* ---------- bloodlines ---------- */
+let PEOPLE_MODE='all';
+const TREES=[
+ {t:'The Half-elven line',d:'From Lúthien to Aragorn and Arwen: the two brothers\u2019 lines meet again after 3,000 years.',h:800,
+  n:[['thingol',120,36],['melian',240,36],['luthien',120,106],['beren',240,106],[null,180,176,'Dior'],['elwing',120,246],['earendil',240,246],['elrond',90,326],['elros',260,326],
+     [null,260,396,'kings of Númenor'],['tar-palantir',200,466],[null,310,466,'lords of Andúnië'],['miriel',200,536],['elendil',300,536],['isildur',250,606],['anarion',322,606],
+     [null,250,676,'kings & chieftains of the North'],['aragorn',250,756],['arwen',90,756]],
+  e:[[0,1,'m'],[2,3,'m'],[5,6,'m'],[17,18,'m'],[0,2],[1,2],[2,4,'d'],[3,4,'d'],[4,5],[5,7],[6,8],[7,8,'t'],[8,9,'d'],[9,10,'d'],[9,11,'d'],[10,12],[11,13,'d'],[13,14],[13,15],[14,16,'d'],[16,17,'d'],[7,18]]},
+ {t:'The House of Finwë',d:'The Noldor royal family: makers of the Silmarils and the Rings.',h:340,
+  n:[['finwe',180,36],['feanor',62,116],['fingolfin',180,116],['finarfin',296,116],[null,62,196,'Curufin'],[null,180,196,'Fingon'],['finrod',236,196],['galadriel',314,196],
+     ['celebrimbor',62,276],['gil-galad',180,276],['celeborn',314,296]],
+  e:[[0,1],[0,2],[0,3],[1,4],[2,5],[3,6],[3,7],[4,8],[5,9],[7,10,'m']]}
+];
+function treeSvg(T){
+  const W=360;let g='';
+  const N=T.n.map(([id,x,y,lab])=>({id,x,y,lab:id?D.byId[id]&&!hiddenEnt(D.byId[id])?D.byId[id].name:'?':lab}));
+  T.e.forEach(([a,b,k])=>{const A=N[a],B=N[b];
+    if(k==='m'){const v=A.x===B.x,ox=v?2:0,oy=v?0:2;g+='<line x1="'+(A.x-ox)+'" y1="'+(A.y-oy)+'" x2="'+(B.x-ox)+'" y2="'+(B.y-oy)+'" stroke="#D9A441" stroke-width="1.4"/><line x1="'+(A.x+ox)+'" y1="'+(A.y+oy)+'" x2="'+(B.x+ox)+'" y2="'+(B.y+oy)+'" stroke="#D9A441" stroke-width="1.4"/>';return;}
+    if(k==='t'){g+='<line x1="'+A.x+'" y1="'+A.y+'" x2="'+B.x+'" y2="'+B.y+'" stroke="#9DB4E0" stroke-width="1.2" stroke-dasharray="2 3"/><text x="'+((A.x+B.x)/2)+'" y="'+(A.y-8)+'" text-anchor="middle" style="font-size:11px;fill:#8E9199;font-style:italic">twins</text>';return;}
+    const my=(A.y+B.y)/2;
+    g+='<path d="M'+A.x+' '+(A.y+12)+' V'+my+' H'+B.x+' V'+(B.y-12)+'" fill="none" stroke="'+(k==='d'?'#5b6472':'#7d8696')+'" stroke-width="1.3"'+(k==='d'?' stroke-dasharray="3 3"':'')+'/>';});
+  N.forEach(n=>{if(!n.id){g+='<text x="'+n.x+'" y="'+(n.y+4)+'" text-anchor="middle" style="font-size:12px;fill:#8E9199;font-style:italic">'+esc(n.lab)+'</text>';return;}
+    const e=D.byId[n.id];if(!e)return;const w=Math.max(64,Math.min(96,n.lab.length*7.4+16));
+    g+='<g class="tn" data-id="'+n.id+'" role="button" aria-label="'+esc(n.lab)+'"><rect x="'+(n.x-w/2)+'" y="'+(n.y-13)+'" width="'+w+'" height="26" rx="8" fill="#181C24" stroke="'+(e.books.length?'#5a4c2e':'#2c5a5b')+'"/>'
+      +'<text x="'+n.x+'" y="'+(n.y+4.5)+'" text-anchor="middle" style="font-size:13px;fill:#ECE6D6">'+esc(n.lab.length>13?n.lab.slice(0,12)+'…':n.lab)+'</text></g>';});
+  return '<svg viewBox="0 0 '+W+' '+T.h+'">'+g+'</svg>';}
+function renderBloodlines(){
+  $('view').innerHTML=peopleSeg()+TREES.map(T=>'<section class="tree"><h3>'+esc(T.t)+'</h3><p>'+esc(T.d)+'</p>'+treeSvg(T)+'</section>').join('')
+   +'<div class="msg">Gold double lines are marriages, dashed lines skip generations. Tap anyone to open them.</div>';}
+function peopleSeg(){return '<div class="seg" role="group" aria-label="People view"><button type="button" data-pm="all" aria-pressed="'+(PEOPLE_MODE==='all')+'">Everyone</button><button type="button" data-pm="trees" aria-pressed="'+(PEOPLE_MODE==='trees')+'">Bloodlines</button></div>';}
 /* ---------- entity page ---------- */
 function openEnt(id,push=true){const e=D.byId[id];if(!e)return;if(!hiddenEnt(e))recentAdd(id);
   if(push){STACK.push(id);history.pushState({lore:id,depth:STACK.length},'');}
@@ -688,6 +726,7 @@ document.addEventListener('click',ev=>{
   const a=ev.target.closest('[data-age]');if(a){const k=a.dataset.age;OPEN_AGES.has(k)?OPEN_AGES.delete(k):OPEN_AGES.add(k);render();return;}
   const f=ev.target.closest('[data-f]');if(f){const t=f.dataset.t;if(t==='people')PEOPLE_F=f.dataset.f;else KIND_F[t]=f.dataset.f;render();return;}
   const wk=ev.target.closest('[data-wk]');if(wk){const K=renderWeb.k;const k=wk.dataset.wk;if(K.has(k)){if(K.size>1)K.delete(k);}else K.add(k);render();return;}
+  const pm=ev.target.closest('[data-pm]');if(pm){PEOPLE_MODE=pm.dataset.pm;render();return;}
   const tm=ev.target.closest('[data-tm]');if(tm){TIME_MODE=tm.dataset.tm;render();return;}
   if(ev.target.id==='dykNext'){const d=$('dyk');if(d)d.outerHTML=dykHtml();return;}
   const t=ev.target.closest('.tab');if(t){VIEW=t.dataset.v;QUERY='';$('q').value='';$('qx').hidden=true;render();window.scrollTo({top:0});return;}
