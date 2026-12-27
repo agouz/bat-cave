@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080A">
-<meta name="build" content="lore-4">
+<meta name="build" content="lore-5">
 <title>Middle-earth</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
@@ -238,6 +238,14 @@ h1 span{color:var(--gold);display:block;font-size:.5em;letter-spacing:.08em;marg
 .tree svg{display:block;width:100%;height:auto}
 .tree .tn{cursor:pointer}
 .tree text{font-family:var(--body);pointer-events:none}
+.quiz{border:1px solid var(--line);border-radius:18px;background:var(--stone);padding:16px}
+.quiz .qs{font-family:var(--display);letter-spacing:.2em;text-transform:uppercase;font-size:12px;color:var(--gold);display:flex;justify-content:space-between}
+.quiz .qc{font-size:17px;line-height:1.55;margin:10px 0 14px}
+.quiz .qo{display:grid;gap:8px}
+.quiz .qo button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--stone-2);color:var(--text);font:inherit;font-size:16px;cursor:pointer;text-align:left;padding:0 14px}
+.quiz .qo button.ok{border-color:#5fb36b;background:rgba(95,179,107,.18)}
+.quiz .qo button.no{border-color:var(--cF);background:rgba(224,103,75,.15)}
+.quiz .qn{display:flex;gap:8px;margin-top:12px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.25s;background:var(--stone-3);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:15px;z-index:99;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -409,6 +417,7 @@ function filterChips(cur,target){const opts=[['all','All'],['B','In the books'],
   return '<div class="chips" style="margin:8px 0 4px">'+opts.map(([k,l])=>'<button class="fchip" type="button" data-f="'+k+'" data-t="'+target+'" aria-pressed="'+(cur===k)+'">'+(k.length===1?'<i class="dot '+k+'"></i>':'')+l+'</button>').join('')+'</div>';}
 function renderPeople(){
   if(PEOPLE_MODE==='trees')return renderBloodlines();
+  if(PEOPLE_MODE==='quiz')return renderQuiz();
   const ps=D.ents.filter(e=>e.kind==='person'&&originOk(e,PEOPLE_F));
   const groups={};ps.forEach(e=>{const g=groupOf(e);(groups[g]=groups[g]||[]).push(e);});
   let h=peopleSeg()+recentHtml()+filterChips(PEOPLE_F,'people');
@@ -540,7 +549,26 @@ function treeSvg(T){
 function renderBloodlines(){
   $('view').innerHTML=peopleSeg()+TREES.map(T=>'<section class="tree"><h3>'+esc(T.t)+'</h3><p>'+esc(T.d)+'</p>'+treeSvg(T)+'</section>').join('')
    +'<div class="msg">Gold double lines are marriages, dashed lines skip generations. Tap anyone to open them.</div>';}
-function peopleSeg(){return '<div class="seg" role="group" aria-label="People view"><button type="button" data-pm="all" aria-pressed="'+(PEOPLE_MODE==='all')+'">Everyone</button><button type="button" data-pm="trees" aria-pressed="'+(PEOPLE_MODE==='trees')+'">Bloodlines</button></div>';}
+function peopleSeg(){return '<div class="seg" role="group" aria-label="People view"><button type="button" data-pm="all" aria-pressed="'+(PEOPLE_MODE==='all')+'">Everyone</button><button type="button" data-pm="trees" aria-pressed="'+(PEOPLE_MODE==='trees')+'">Bloodlines</button><button type="button" data-pm="quiz" aria-pressed="'+(PEOPLE_MODE==='quiz')+'">Quiz</button></div>';}
+
+/* ---------- who's who quiz ---------- */
+let QZ={n:0,ok:0,cur:null,done:false};
+function quizNext(){
+  const pool=D.ents.filter(e=>e.kind==='person'&&!hiddenEnt(e)&&e.summary.length>40);
+  if(pool.length<4)return null;const a=pool[Math.floor(Math.random()*pool.length)];
+  const g=groupOf(a);const same=pool.filter(x=>x!==a&&groupOf(x)===g);const other=pool.filter(x=>x!==a&&groupOf(x)!==g);
+  const pick=[];const src=same.length>=3?same:same.concat(other);while(pick.length<3&&src.length){pick.push(src.splice(Math.floor(Math.random()*src.length),1)[0]);}
+  const opts=[a,...pick].sort(()=>Math.random()-.5);
+  let clue=a.summary;const words=[a.name,...a.aka].flatMap(n=>n.split(/[\s-]+/)).filter(w=>w.length>2&&!/^(the|of|and)$/i.test(w));
+  words.sort((x,y)=>y.length-x.length).forEach(w=>{clue=clue.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),'▢▢▢');});
+  return {a,opts,clue};}
+function renderQuiz(){
+  if(!QZ.cur||QZ.done&&QZ.adv){QZ.cur=quizNext();QZ.done=false;QZ.adv=false;QZ.pick=null;}
+  const q=QZ.cur;if(!q){$('view').innerHTML=peopleSeg()+'<div class="empty">Not enough entries yet.</div>';return;}
+  let h=peopleSeg()+'<div class="quiz"><div class="qs"><span>Who am I?</span><span>'+QZ.ok+' / '+QZ.n+'</span></div><div class="qc">'+esc(q.clue)+'</div><div class="qo">'
+    +q.opts.map(o=>'<button type="button" data-qa="'+o.id+'" class="'+(QZ.done?(o===q.a?'ok':(QZ.pick===o.id?'no':'')):'')+'"'+(QZ.done?' disabled':'')+'>'+esc(o.name)+'</button>').join('')+'</div>';
+  if(QZ.done)h+='<div class="qn"><button class="fchip" type="button" data-id="'+q.a.id+'">Open '+esc(q.a.name)+'</button><button class="act" type="button" id="qzNext" style="flex:1">Next</button></div>';
+  $('view').innerHTML=h+'</div><div class="msg">Clues come from each entry\u2019s summary, with the name blanked out. Only people before your spoiler line appear.</div>';}
 /* ---------- entity page ---------- */
 function openEnt(id,push=true){const e=D.byId[id];if(!e)return;if(!hiddenEnt(e))recentAdd(id);
   if(push){STACK.push(id);history.pushState({lore:id,depth:STACK.length},'');}
@@ -728,6 +756,8 @@ document.addEventListener('click',ev=>{
   const a=ev.target.closest('[data-age]');if(a){const k=a.dataset.age;OPEN_AGES.has(k)?OPEN_AGES.delete(k):OPEN_AGES.add(k);render();return;}
   const f=ev.target.closest('[data-f]');if(f){const t=f.dataset.t;if(t==='people')PEOPLE_F=f.dataset.f;else KIND_F[t]=f.dataset.f;render();return;}
   const wk=ev.target.closest('[data-wk]');if(wk){const K=renderWeb.k;const k=wk.dataset.wk;if(K.has(k)){if(K.size>1)K.delete(k);}else K.add(k);render();return;}
+  const qa=ev.target.closest('[data-qa]');if(qa&&!QZ.done){QZ.done=true;QZ.n++;QZ.pick=qa.dataset.qa;if(QZ.pick===QZ.cur.a.id)QZ.ok++;renderQuiz();return;}
+  if(ev.target.id==='qzNext'){QZ.adv=true;renderQuiz();return;}
   const pm=ev.target.closest('[data-pm]');if(pm){PEOPLE_MODE=pm.dataset.pm;render();return;}
   const tm=ev.target.closest('[data-tm]');if(tm){TIME_MODE=tm.dataset.tm;render();return;}
   if(ev.target.id==='dykNext'){const d=$('dyk');if(d)d.outerHTML=dykHtml();return;}
