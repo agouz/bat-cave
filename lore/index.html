@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080A">
-<meta name="build" content="lore-3">
+<meta name="build" content="lore-4">
 <title>Middle-earth</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
@@ -382,7 +382,8 @@ function render(){
 }
 function eventsOf(age){return D.ents.filter(e=>e.kind==='event'&&e.age===age).sort((a,b)=>(a.sort_key||0)-(b.sort_key||0));}
 function renderTime(){
-  let h=segHtml()+recentHtml()+dykHtml()+'<div class="ages">';
+  const bvs=D.byId['book-vs-show'];
+  let h=segHtml()+recentHtml()+dykHtml()+(bvs?'<button class="row" type="button" data-id="book-vs-show" style="margin-bottom:12px;border-color:rgba(79,179,181,.4)"><span class="ki" style="color:var(--cS)">'+OI.B+'</span><span class="tx"><div class="nm">Book vs show: the big changes</div><div class="sm">What\u2019s Tolkien and what\u2019s new in The Rings of Power</div></span><span style="color:var(--dim);font-size:22px">›</span></button>':'')+'<div class="ages">';
   AGES.forEach(([k,label,num])=>{const age=D.byId['age-'+k];const evs=eventsOf(k);const open=OPEN_AGES.has(k);
     h+='<section class="age'+(open?' open':'')+'" data-a="'+k+'"><button class="ahead" type="button" data-age="'+k+'" aria-expanded="'+open+'"><span class="num">'+num+'</span><span><div class="at">'+esc(label)+'</div><div class="ag">'+esc(age?age.tagline:'')+'</div><div class="ac">'+evs.length+' events</div></span><span class="chev">›</span></button>';
     if(open){h+='<div class="abody">'+(age?'<p class="aintro">'+esc(age.summary)+'</p><div class="amore"><button class="fchip" data-id="'+age.id+'" type="button">Open this age</button></div>':'');
@@ -420,7 +421,7 @@ function renderPeople(){
 }
 let KIND_F={places:'all',things:'all'};
 function renderKind(kinds,key){
-  const l=D.ents.filter(e=>kinds.includes(e.kind)&&originOk(e,KIND_F[key])).sort((a,b)=>degree(b.id)-degree(a.id));
+  const l=D.ents.filter(e=>e.id!=='book-vs-show'&&kinds.includes(e.kind)&&originOk(e,KIND_F[key])).sort((a,b)=>degree(b.id)-degree(a.id));
   $('view').innerHTML=filterChips(KIND_F[key],key)+'<div class="list" style="margin-top:8px">'+l.map(e=>rowHtml(e)).join('')+'</div>'+(l.length?'':'<div class="empty">Nothing matches that filter.</div>');
 }
 function renderSearch(){
@@ -562,7 +563,8 @@ function paintEnt(e){
   h+=originCard(e);
   // facts
   if(e.facts.length){h+='<div class="h2">What happens</div><div class="card"><ul class="facts">'+e.facts.map((f,i)=>{const hd=hiddenFact(f,e.id,i);
-      const body='<span class="src '+f.s+'">'+({B:'BK',S:'TV',F:'FILM',X:'ALL'})[f.s].replace('FILM','FM')+'</span><span>'+esc(f.t)+(f.at&&f.s==='S'?'<span class="ep">'+epTxt(f.at)+'</span>':'')+'</span>';
+      const vs=e.id==='book-vs-show'&&f.s==='X';const m=f.t.match(/^([^:]{2,22}):\s(.*)$/);const tt=m?'<b>'+esc(m[1])+':</b> '+esc(m[2]):esc(f.t);
+      const body='<span class="src '+f.s+'">'+(vs?'VS':({B:'BK',S:'TV',F:'FM',X:'ALL'})[f.s])+'</span><span>'+tt+(f.at&&f.s==='S'?'<span class="ep">'+epTxt(f.at)+'</span>':'')+'</span>';
       return hd?'<li class="spoil" data-rev="f:'+e.id+':'+i+'"><span class="veil" style="display:flex;gap:10px">'+body+'</span><span class="lock">🔒 '+(f.f?'Book spoiler':'Spoiler · '+epTxt(f.at))+' · tap to reveal</span></li>':'<li>'+body+'</li>';}).join('')+'</ul></div>';}
   // lineage
   const lin=lineage(e.id);if(lin)h+='<div class="h2">Family line</div><div class="card">'+lin+'</div>';
@@ -634,7 +636,7 @@ function renderWeb(){
    +'<div class="webwrap"><svg id="web"></svg><div class="whint">Pinch to zoom · tap a dot</div><div class="wtools"><button class="ib" id="wzi" type="button" aria-label="Zoom in">+</button><button class="ib" id="wzo" type="button" aria-label="Zoom out">−</button><button class="ib" id="wfit" type="button" aria-label="Reset view" style="font-size:16px">⤢</button></div><div class="wcard" id="wcard" hidden></div></div>'
    +'<div class="msg">Gold lines are family, red lines are conflict. Bigger dots have more connections.</div><div id="pathbox">'+pathHtml()+'</div>';
   const kk=k=>k==='group'?'race':k;
-  let nodes=D.ents.filter(e=>K.has(kk(e.kind))&&e.kind!=='age'&&!hiddenEnt(e)).map(e=>({id:e.id,e,deg:0}));
+  let nodes=D.ents.filter(e=>K.has(kk(e.kind))&&e.kind!=='age'&&e.id!=='book-vs-show'&&!hiddenEnt(e)).map(e=>({id:e.id,e,deg:0}));
   const ids=new Set(nodes.map(n=>n.id));
   let links=D.links.filter(l=>ids.has(l.a)&&ids.has(l.b)&&!hiddenLink(l)).map(l=>({source:l.a,target:l.b,l}));
   let nm={};nodes.forEach(n=>nm[n.id]=n);links.forEach(l=>{nm[l.source].deg++;nm[l.target].deg++;});
