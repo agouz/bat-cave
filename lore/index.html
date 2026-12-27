@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080A">
-<meta name="build" content="lore-1">
+<meta name="build" content="lore-2">
 <title>Middle-earth</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
@@ -221,6 +221,17 @@ h1 span{color:var(--gold);display:block;font-size:.5em;letter-spacing:.08em;marg
 .path .sw2{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--stone-2);color:var(--dim);cursor:pointer;font-size:18px}
 .chain{display:flex;flex-direction:column;align-items:flex-start;gap:0;margin-top:12px}
 .chain .cr{font-size:12px;color:var(--dim);font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;padding:2px 0 2px 18px;border-left:2px solid var(--line);margin-left:16px}
+.recent{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;padding-bottom:2px}
+.recent::-webkit-scrollbar{display:none}
+.recent .rl{flex:none;font-family:var(--display);letter-spacing:.16em;text-transform:uppercase;font-size:11px;color:var(--dim);align-self:center;margin-right:2px}
+.recent .cchip{flex:none;margin:0}
+.evnav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.evnav button{min-height:58px;border-radius:14px;border:1px solid var(--line);background:var(--stone);color:var(--text);text-align:left;padding:8px 12px;cursor:pointer;font:inherit;font-size:14px;line-height:1.3}
+.evnav button small{display:block;font-family:var(--display);letter-spacing:.14em;text-transform:uppercase;font-size:11px;color:var(--dim);margin-bottom:2px}
+.evnav button.nx{text-align:right}
+.evnav button:disabled{opacity:.3}
+.seen{font-size:11px;font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--cS);margin-left:6px}
+.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:95;min-height:48px;padding:0 18px;border-radius:999px;border:none;background:var(--gold);color:#17120A;font-family:var(--display);font-weight:800;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 10px 30px rgba(0,0,0,.6);cursor:pointer}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.25s;background:var(--stone-3);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:15px;z-index:99;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -365,14 +376,14 @@ function render(){
 }
 function eventsOf(age){return D.ents.filter(e=>e.kind==='event'&&e.age===age).sort((a,b)=>(a.sort_key||0)-(b.sort_key||0));}
 function renderTime(){
-  let h=segHtml()+dykHtml()+'<div class="ages">';
+  let h=segHtml()+recentHtml()+dykHtml()+'<div class="ages">';
   AGES.forEach(([k,label,num])=>{const age=D.byId['age-'+k];const evs=eventsOf(k);const open=OPEN_AGES.has(k);
     h+='<section class="age'+(open?' open':'')+'" data-a="'+k+'"><button class="ahead" type="button" data-age="'+k+'" aria-expanded="'+open+'"><span class="num">'+num+'</span><span><div class="at">'+esc(label)+'</div><div class="ag">'+esc(age?age.tagline:'')+'</div><div class="ac">'+evs.length+' events</div></span><span class="chev">›</span></button>';
     if(open){h+='<div class="abody">'+(age?'<p class="aintro">'+esc(age.summary)+'</p><div class="amore"><button class="fchip" data-id="'+age.id+'" type="button">Open this age</button></div>':'');
       h+=evs.map(e=>{const ppl=neighbors(e.id).map(n=>D.byId[n.id]).filter(x=>x&&(x.kind==='person')&&!hiddenEnt(x)).slice(0,4);
         const show=!e.books.length&&!e.films.length;const sub=e.summary;
         const hid=hiddenEnt(e);
-        const card=rowHtml(e,sub).replace('<div class="nm">','<span class="yr">'+esc(e.year_label||'')+'</span><div class="nm">').replace('</span>'+ob(e),(ppl.length&&!hid?'<div class="mini">'+ppl.map(p=>'<span>'+esc(p.name)+'</span>').join('')+'</div>':'')+'</span>'+ob(e));
+        const card=rowHtml(e,sub).replace('<div class="nm">','<span class="yr">'+esc(e.year_label||'')+(e.show_first&&!show&&e.show_first<=P()?'<span class="seen">· seen in the show</span>':'')+'</span><div class="nm">').replace('</span>'+ob(e),(ppl.length&&!hid?'<div class="mini">'+ppl.map(p=>'<span>'+esc(p.name)+'</span>').join('')+'</div>':'')+'</span>'+ob(e));
         return '<div class="ev'+(show?' show':'')+'"><i class="pin"></i>'+card.replace(/<span class="ki[^"]*">[\s\S]*?<\/svg><\/span>/,'')+'</div>';}).join('')+'</div>';}
     h+='</section>';});
   h+='</div><div class="msg" style="margin-top:14px">Teal pins are show-only storylines. The show squeezes thousands of years into a few decades, so its events are placed where they fit Tolkien’s order.</div>';
@@ -392,7 +403,7 @@ function filterChips(cur,target){const opts=[['all','All'],['B','In the books'],
 function renderPeople(){
   const ps=D.ents.filter(e=>e.kind==='person'&&originOk(e,PEOPLE_F));
   const groups={};ps.forEach(e=>{const g=groupOf(e);(groups[g]=groups[g]||[]).push(e);});
-  let h=filterChips(PEOPLE_F,'people');
+  let h=recentHtml()+filterChips(PEOPLE_F,'people');
   ['Powers','Elves','Men','Dwarves','Hobbits & Harfoots','Orcs','Others'].forEach(g=>{const l=groups[g];if(!l)return;l.sort((a,b)=>degree(b.id)-degree(a.id));
     h+='<div class="sec"><span>'+esc(g)+'</span><span>'+l.length+'</span></div><div class="list">'+l.map(e=>rowHtml(e)).join('')+'</div>';});
   const races=D.ents.filter(e=>(e.kind==='race'||e.kind==='group')&&originOk(e,PEOPLE_F)).sort((a,b)=>degree(b.id)-degree(a.id));
@@ -478,8 +489,21 @@ function renderPlaces(){
   h+='<div class="sec"><span>All places</span><span>'+l.length+'</span></div>'+filterChips(KIND_F.places,'places')+'<div class="list" style="margin-top:8px">'+l.map(e=>rowHtml(e)).join('')+'</div>';
   $('view').innerHTML=h;
 }
+
+/* ---------- recently viewed ---------- */
+function recentGet(){try{return JSON.parse(localStorage.getItem('lore_recent')||'[]');}catch(e){return [];}}
+function recentAdd(id){const r=recentGet().filter(x=>x!==id);r.unshift(id);try{localStorage.setItem('lore_recent',JSON.stringify(r.slice(0,10)));}catch(e){}}
+function recentHtml(){const r=recentGet().map(id=>D.byId[id]).filter(e=>e&&!hiddenEnt(e)).slice(0,8);if(!r.length)return '';
+  return '<div class="recent"><span class="rl">Recent</span>'+r.map(e=>'<button class="cchip" type="button" data-id="'+e.id+'"><i class="kd" style="background:'+KCOL[e.kind]+'"></i>'+esc(e.name)+'</button>').join('')+'</div>';}
+/* ---------- new version check ---------- */
+const BUILD=(document.querySelector('meta[name=build]')||{}).content;let lastChk=0;
+async function checkUpdate(){if(Date.now()-lastChk<60000)return;lastChk=Date.now();
+  try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/<meta name="build" content="([^"]+)"/);
+    if(m&&m[1]!==BUILD&&!document.querySelector('.upd')){const b=document.createElement('button');b.className='upd';b.textContent='New version — tap to update';b.onclick=()=>location.reload();document.body.appendChild(b);}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
+setTimeout(checkUpdate,5000);setInterval(checkUpdate,300000);
 /* ---------- entity page ---------- */
-function openEnt(id,push=true){const e=D.byId[id];if(!e)return;
+function openEnt(id,push=true){const e=D.byId[id];if(!e)return;if(!hiddenEnt(e))recentAdd(id);
   if(push){STACK.push(id);history.pushState({lore:id,depth:STACK.length},'');}
   $('ov').hidden=false;document.documentElement.style.overflow='hidden';
   paintEnt(e);$('ov').scrollTop=0;
@@ -512,7 +536,10 @@ function paintEnt(e){
     const keys=Object.keys(groups).sort((a,b)=>relRank(a)-relRank(b));
     h+='<div class="h2">Connections</div><div class="card conn">'+keys.map(k=>'<div class="cg"><div class="cl">'+esc(k)+'</div>'+groups[k].map(x=>{const t=D.byId[x.id];const hl=hiddenLink(x.l)||hiddenEnt(t);
         return hl?'<button class="cchip hid" type="button" data-rev="'+(hiddenEnt(t)?'e:'+t.id:'l:'+x.l.id)+'">🔒 Spoiler</button>':'<button class="cchip" type="button" data-id="'+t.id+'"><i class="kd" style="background:'+KCOL[t.kind]+'"></i>'+esc(t.name)+'</button>';}).join('')+'</div>').join('')+'</div>';}
-  if(e.kind!=='age')h+='<button class="act" type="button" style="width:100%;margin-top:18px;background:var(--stone-2);color:var(--text);border:1px solid var(--line)" data-connect="'+e.id+'">How is '+esc(e.name)+' connected to…</button>';
+  if(e.kind==='event'){const all=D.ents.filter(x=>x.kind==='event').sort((a,b)=>(a.sort_key||0)-(b.sort_key||0));const i=all.indexOf(e);
+    const pv=all.slice(0,i).reverse().find(x=>!hiddenEnt(x)),nx=all.slice(i+1).find(x=>!hiddenEnt(x));const nh=all.slice(i+1).some(x=>hiddenEnt(x)&&(!nx||x.sort_key<nx.sort_key));
+    h+='<div class="evnav"><button type="button" '+(pv?'data-id="'+pv.id+'"':'disabled')+'><small>← Before</small>'+esc(pv?pv.name:'Start of time')+'</button><button type="button" class="nx" '+(nx?'data-id="'+nx.id+'"':'disabled')+'><small>After →'+(nh?' · 🔒 skips a spoiler':'')+'</small>'+esc(nx?nx.name:'The end')+'</button></div>';}
+  if(e.kind!=='age')h+='<button class="row" type="button" style="margin-top:14px" data-connect="'+e.id+'"><span class="ki" style="color:var(--gold)"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.5 8.5l7 7"/></svg></span><span class="tx"><div class="nm">Find a link to someone else</div><div class="sm">See how '+esc(e.name)+' connects to any other entry, step by step</div></span><span style="color:var(--dim);font-size:22px">›</span></button>';
   h+='</div>';
   $('ovBody').innerHTML=h;
   requestAnimationFrame(()=>{const g=$('ovBody').querySelector('.ego');if(g)g.classList.add('in');});
