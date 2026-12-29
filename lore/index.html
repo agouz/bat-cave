@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080A">
-<meta name="build" content="lore-5">
+<meta name="build" content="lore-6">
 <title>Middle-earth</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
@@ -246,6 +246,29 @@ h1 span{color:var(--gold);display:block;font-size:.5em;letter-spacing:.08em;marg
 .quiz .qo button.ok{border-color:#5fb36b;background:rgba(95,179,107,.18)}
 .quiz .qo button.no{border-color:var(--cF);background:rgba(224,103,75,.15)}
 .quiz .qn{display:flex;gap:8px;margin-top:12px}
+h1{font-size:34px!important}
+.modes{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+.seg2{flex:1;margin:0}
+.morebtn{flex:none;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--stone);color:var(--text);font-family:var(--display);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:14px;cursor:pointer}
+.morebtn.on{border-color:var(--gold);color:var(--gold)}
+.filt{margin-top:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.filt::-webkit-scrollbar{display:none}
+.filt .fchip{flex:1 0 auto;justify-content:center}
+.fchip[aria-pressed=false] .dot{opacity:.35}
+#web{height:calc(100dvh - var(--safe) - 236px);min-height:380px}
+.webwrap{margin-top:4px}
+.wcard{flex-direction:column;align-items:stretch;gap:8px;max-height:52%;overflow:auto;padding:12px}
+.wcard .wtop{display:flex;align-items:center;gap:10px}
+.wcard .sm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wcard .wl{font-family:var(--display);letter-spacing:.16em;text-transform:uppercase;font-size:11px;color:var(--dim)}
+.wcard .wch{display:flex;flex-wrap:wrap;gap:6px}
+.wcard .wch .cchip{margin:0;min-height:36px;font-size:14px}
+.wcard .wch .cchip small{color:var(--dim);font-size:11px;margin-left:2px}
+.xhead{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
+.xhead .xt{font-family:var(--display);font-weight:800;font-size:22px;text-transform:uppercase}
+.mitem{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--stone-2);color:var(--text);text-align:left;font:inherit;cursor:pointer}
+.mitem .mi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--stone-3);font-size:18px;flex:none}
+.mitem small{display:block;color:var(--dim);font-size:13px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.25s;background:var(--stone-3);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:15px;z-index:99;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -255,7 +278,7 @@ h1 span{color:var(--gold);display:block;font-size:.5em;letter-spacing:.08em;marg
 <body>
 <div class="wrap">
   <header>
-    <div><div class="eyebrow">The Bat Cave</div><h1>Middle-earth<span>Lore of the Ages</span></h1></div>
+    <div><div class="eyebrow">The Bat Cave</div><h1>Middle-earth</h1></div>
       </header>
   <div id="gate" class="msg" hidden></div>
   <div id="app" hidden>
@@ -264,15 +287,13 @@ h1 span{color:var(--gold);display:block;font-size:.5em;letter-spacing:.08em;marg
         <input id="q" class="sin" type="search" placeholder="Search the lore…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search the lore">
         <button class="sx" id="qx" type="button" aria-label="Clear search" hidden>&times;</button>
       </div><button class="spo" id="spoBtn" type="button" aria-label="Spoiler line: watched up to"><small>Watched</small><b id="spoVal">S3·E7</b></button></div>
-      <div class="tabs" role="tablist" id="tabs">
-        <button class="tab" role="tab" data-v="time" aria-selected="true">Ages</button>
-        <button class="tab" role="tab" data-v="people" aria-selected="false">People</button>
-        <button class="tab" role="tab" data-v="places" aria-selected="false">Places</button>
-        <button class="tab" role="tab" data-v="things" aria-selected="false">Things</button>
-        <button class="tab" role="tab" data-v="web" aria-selected="false">Web</button>
+      <div class="modes">
+        <div class="seg seg2" role="tablist" aria-label="View"><button type="button" role="tab" data-mode="map" aria-pressed="true">Map</button><button type="button" role="tab" data-mode="text" aria-pressed="false">Text</button></div>
+        <button class="morebtn" id="moreBtn" type="button" aria-label="More views">☰ More</button>
       </div>
+      <div class="chips filt" id="filt"></div>
     </div>
-    <div class="legend" id="legend">
+    <div class="legend" id="legend" hidden>
       <span class="lg"><i class="dot B"></i>Books</span><span class="lg"><i class="dot S"></i>Show</span><span class="lg"><i class="dot F"></i>Films</span>
       <button type="button" id="legendMore">What do the dots mean?</button>
     </div>
@@ -330,7 +351,11 @@ const FOE=/kill|deceiv|trick|enemy|fought|destroy|stole|deposed|captur|betray|ca
 /* ---------- state ---------- */
 let D={ents:[],links:[],byId:{},adj:{}};
 let SET={season:3,episode:7,show_book_spoilers:false};
-let VIEW='time',QUERY='',PEOPLE_F='all',OPEN_AGES=new Set(['second']);
+let VIEW='map',QUERY='',PEOPLE_F='all',OPEN_AGES=new Set(['second']);
+const FK=[['person','People'],['place','Places'],['event','Events'],['thing','Things']];
+let FILT=new Set(['person','place','event','thing']);try{const f=JSON.parse(localStorage.getItem('lore_filt')||'null');if(Array.isArray(f)&&f.length)FILT=new Set(f);}catch(e){}
+const kk=k=>(k==='race'||k==='group')?'person':k;
+const EXTRAS={time:'Timeline',trees:'Bloodlines',quiz:'Who am I?',places:'Geography',connect:'How are they connected?'};
 const REVEALED=new Set();
 let STACK=[];
 const P=()=>SET.season*100+SET.episode;
@@ -382,12 +407,28 @@ async function saveSet(){try{localStorage.setItem('lore_settings',JSON.stringify
 
 /* ---------- views ---------- */
 function render(){
-  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',String(t.dataset.v===VIEW&&!QUERY)));
-  $('legend').hidden=VIEW==='web'&&!QUERY;
+  const ex=!!EXTRAS[VIEW];
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(!ex&&b.dataset.mode===VIEW)));
+  $('moreBtn').classList.toggle('on',ex);
+  $('filt').hidden=ex;$('filt').innerHTML=FK.map(([k,l])=>'<button class="fchip" type="button" data-fk="'+k+'" aria-pressed="'+FILT.has(k)+'"><i class="dot" style="background:'+KCOL[k]+'"></i>'+l+'</button>').join('');
+  $('legend').hidden=VIEW!=='text'||!!QUERY;
   if(!D.ents.length){$('view').innerHTML='<div class="empty">The lore hasn’t been loaded yet.</div>';return;}
   if(QUERY)return renderSearch();
-  ({time:()=>TIME_MODE==='show'?renderShow():renderTime(),people:renderPeople,places:renderPlaces,things:()=>renderKind(['thing'],'things'),web:renderWeb})[VIEW]();
+  if(VIEW==='map')return renderWeb();
+  if(VIEW==='text')return renderText();
+  const body={time:()=>TIME_MODE==='show'?renderShow():renderTime(),trees:renderBloodlines,quiz:renderQuiz,places:renderPlaces,connect:renderConnect}[VIEW];
+  body();$('view').insertAdjacentHTML('afterbegin','<div class="xhead"><button class="fchip" type="button" data-mode="map">‹ Map</button><span class="xt">'+esc(EXTRAS[VIEW])+'</span></div>');
 }
+function renderText(){
+  let h=recentHtml();
+  FK.forEach(([k,l])=>{if(!FILT.has(k))return;let list=D.ents.filter(e=>kk(e.kind)===k&&e.id!=='book-vs-show');
+    if(k==='event')list.sort((a,b)=>(a.sort_key||0)-(b.sort_key||0));else list.sort((a,b)=>degree(b.id)-degree(a.id));
+    if(!list.length)return;
+    h+='<div class="sec"><span>'+l+'</span><span>'+list.length+'</span></div><div class="list">'+list.map(e=>rowHtml(e,k==='event'?((e.year_label?e.year_label+' · ':'')+e.summary):null)).join('')+'</div>';});
+  if(!FILT.size)h+='<div class="empty">Turn on a filter above.</div>';
+  $('view').innerHTML=h;
+}
+function renderConnect(){$('view').innerHTML='<div id="pathbox">'+pathHtml()+'</div>';wirePath();}
 function eventsOf(age){return D.ents.filter(e=>e.kind==='event'&&e.age===age).sort((a,b)=>(a.sort_key||0)-(b.sort_key||0));}
 function renderTime(){
   const bvs=D.byId['book-vs-show'];
@@ -435,8 +476,9 @@ function renderKind(kinds,key){
 }
 function renderSearch(){
   const q=fold(QUERY.trim());const terms=q.split(/\s+/).filter(Boolean);
-  const scored=D.ents.map(e=>{let s=0;for(const t of terms){if(e._f.startsWith(t))s+=10;else if(e._f.includes(' '+t))s+=7;else if(e._f.includes(t))s+=5;else if(e._s.includes(t))s+=1;else return null;}return {e,s:s+degree(e.id)/50};}).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,60);
-  $('view').innerHTML=scored.length?'<div class="sec"><span>Results</span><span>'+scored.length+'</span></div><div class="list">'+scored.map(x=>rowHtml(x.e)).join('')+'</div>':'<div class="empty">Nothing found for “'+esc(QUERY)+'”.</div>';
+  const scored=D.ents.filter(e=>VIEW!=='map'&&VIEW!=='text'||FILT.has(kk(e.kind))).map(e=>{let s=0;for(const t of terms){if(e._f.startsWith(t))s+=10;else if(e._f.includes(' '+t))s+=7;else if(e._f.includes(t))s+=5;else if(e._s.includes(t))s+=1;else return null;}return {e,s:s+degree(e.id)/50};}).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,60);
+  const onMap=VIEW==='map';
+  $('view').innerHTML=scored.length?'<div class="sec"><span>'+(onMap?'Tap to find it on the map':'Results')+'</span><span>'+scored.length+'</span></div><div class="list">'+scored.map(x=>{const r=rowHtml(x.e);return onMap&&!hiddenEnt(x.e)?r.replace('data-id=','data-focus='):r;}).join('')+'</div>':'<div class="empty">Nothing found for “'+esc(QUERY)+'”.</div>';
 }
 
 
@@ -502,8 +544,7 @@ function mapSvg(){
 function renderPlaces(){
   let h='<div class="mapwrap">'+mapSvg()+'</div><div class="mapnote">A rough sketch, not to scale: tap a place to open it.</div><div class="chips" style="margin:10px 0 2px">'
    +OFFMAP.map(([id,n,sub])=>{const e=D.byId[id];return e?'<button class="fchip" type="button" data-id="'+id+'">'+esc(n)+' · <span style="color:var(--dim)">'+esc(sub)+'</span></button>':'';}).join('')+'</div>';
-  const l=D.ents.filter(e=>e.kind==='place'&&originOk(e,KIND_F.places)).sort((a,b)=>degree(b.id)-degree(a.id));
-  h+='<div class="sec"><span>All places</span><span>'+l.length+'</span></div>'+filterChips(KIND_F.places,'places')+'<div class="list" style="margin-top:8px">'+l.map(e=>rowHtml(e)).join('')+'</div>';
+
   $('view').innerHTML=h;
 }
 
@@ -549,7 +590,7 @@ function treeSvg(T){
 function renderBloodlines(){
   $('view').innerHTML=peopleSeg()+TREES.map(T=>'<section class="tree"><h3>'+esc(T.t)+'</h3><p>'+esc(T.d)+'</p>'+treeSvg(T)+'</section>').join('')
    +'<div class="msg">Gold double lines are marriages, dashed lines skip generations. Tap anyone to open them.</div>';}
-function peopleSeg(){return '<div class="seg" role="group" aria-label="People view"><button type="button" data-pm="all" aria-pressed="'+(PEOPLE_MODE==='all')+'">Everyone</button><button type="button" data-pm="trees" aria-pressed="'+(PEOPLE_MODE==='trees')+'">Bloodlines</button><button type="button" data-pm="quiz" aria-pressed="'+(PEOPLE_MODE==='quiz')+'">Quiz</button></div>';}
+function peopleSeg(){return '';return '<div class="seg" role="group" aria-label="People view"><button type="button" data-pm="all" aria-pressed="'+(PEOPLE_MODE==='all')+'">Everyone</button><button type="button" data-pm="trees" aria-pressed="'+(PEOPLE_MODE==='trees')+'">Bloodlines</button><button type="button" data-pm="quiz" aria-pressed="'+(PEOPLE_MODE==='quiz')+'">Quiz</button></div>';}
 
 /* ---------- who's who quiz ---------- */
 let QZ={n:0,ok:0,cur:null,done:false};
@@ -657,14 +698,11 @@ function egoSvg(e,vis){
 let SIM=null;
 function renderWeb(){
   if(!window.d3){$('view').innerHTML='<div class="msg">The map library didn’t load.</div>';return;}
-  const kinds=[['person','People'],['place','Places'],['event','Events'],['thing','Things'],['race','Peoples']];
-  if(!renderWeb.k)renderWeb.k=new Set(['person','place','thing','race']);
-  const K=renderWeb.k;let sel=null,LK=1;
-  $('view').innerHTML='<div class="chips" style="margin:6px 0 4px">'+kinds.map(([k,l])=>'<button class="fchip" type="button" data-wk="'+k+'" aria-pressed="'+K.has(k)+'"><i class="dot" style="background:'+KCOL[k]+'"></i>'+l+'</button>').join('')+'</div>'
-   +'<div class="webwrap"><svg id="web"></svg><div class="whint">Pinch to zoom · tap a dot</div><div class="wtools"><button class="ib" id="wzi" type="button" aria-label="Zoom in">+</button><button class="ib" id="wzo" type="button" aria-label="Zoom out">−</button><button class="ib" id="wfit" type="button" aria-label="Reset view" style="font-size:16px">⤢</button></div><div class="wcard" id="wcard" hidden></div></div>'
-   +'<div class="msg">Gold lines are family, red lines are conflict. Bigger dots have more connections.</div><div id="pathbox">'+pathHtml()+'</div>';
-  const kk=k=>k==='group'?'race':k;
-  let nodes=D.ents.filter(e=>K.has(kk(e.kind))&&e.kind!=='age'&&e.id!=='book-vs-show'&&!hiddenEnt(e)).map(e=>({id:e.id,e,deg:0}));
+  let sel=null,LK=1;
+  $('view').innerHTML='<div class="webwrap"><svg id="web"></svg><div class="whint">Drag to move · pinch to zoom · tap a dot</div><div class="wtools"><button class="ib" id="wzi" type="button" aria-label="Zoom in">+</button><button class="ib" id="wzo" type="button" aria-label="Zoom out">−</button><button class="ib" id="wfit" type="button" aria-label="Reset view" style="font-size:16px">⤢</button></div><div class="wcard" id="wcard" hidden></div></div>'
+   +'<div class="msg">Gold lines are family, red lines are conflict. Bigger dots have more connections.</div>';
+  if(!FILT.size){$('web').insertAdjacentHTML('afterend','');$('view').querySelector('.whint').textContent='Turn on a filter above';return;}
+  let nodes=D.ents.filter(e=>FILT.has(kk(e.kind))&&e.kind!=='age'&&e.id!=='book-vs-show'&&!hiddenEnt(e)).map(e=>({id:e.id,e,deg:0}));
   const ids=new Set(nodes.map(n=>n.id));
   let links=D.links.filter(l=>ids.has(l.a)&&ids.has(l.b)&&!hiddenLink(l)).map(l=>({source:l.a,target:l.b,l}));
   let nm={};nodes.forEach(n=>nm[n.id]=n);links.forEach(l=>{nm[l.source].deg++;nm[l.target].deg++;});
@@ -672,12 +710,12 @@ function renderWeb(){
   const svg=d3.select('#web');const box=$('web').getBoundingClientRect();const W=box.width||360,H=box.height||520;
   svg.attr('viewBox',[0,0,W,H]);
   const g=svg.append('g');
-  const zoom=d3.zoom().scaleExtent([.3,5]).on('zoom',ev=>{g.attr('transform',ev.transform);LK=ev.transform.k;label.attr('font-size',d=>(d.deg>=12?13:11)/Math.sqrt(LK)).attr('dy',d=>-r(d)-4/LK);if(!sel)label.attr('opacity',d=>d.deg>=7||LK>1.6?1:0);});
+  const zoom=d3.zoom().scaleExtent([.3,5]).on('zoom',ev=>{g.attr('transform',ev.transform);LK=ev.transform.k;label.attr('font-size',d=>(d.deg>=12?16:13)/Math.sqrt(LK)).attr('dy',d=>-r(d)-4/LK);if(!sel)label.attr('opacity',d=>d.deg>=10||LK>1.6?1:0);});
   svg.call(zoom).on('dblclick.zoom',null);
   const r=d=>4+Math.sqrt(d.deg)*2.2;
   const link=g.append('g').selectAll('line').data(links).join('line').attr('stroke',d=>relRank(d.l.rel)===0?'#8a6a2a':relRank(d.l.rel)===2?'#8a3a2b':'#2f3642').attr('stroke-width',1.1);
   const node=g.append('g').selectAll('circle').data(nodes).join('circle').attr('r',r).attr('fill',d=>KCOL[d.e.kind]).attr('stroke','#0a0c10').attr('stroke-width',1.5).style('cursor','pointer');
-  const label=g.append('g').selectAll('text').data(nodes).join('text').text(d=>d.e.name).attr('font-size',d=>d.deg>=12?13:11).attr('text-anchor','middle').attr('dy',d=>-r(d)-4).attr('opacity',d=>d.deg>=7?1:0);
+  const label=g.append('g').selectAll('text').data(nodes).join('text').text(d=>d.e.name).attr('font-size',d=>d.deg>=12?13:11).attr('text-anchor','middle').attr('dy',d=>-r(d)-4).attr('opacity',d=>d.deg>=10?1:0);
   if(SIM)SIM.stop();
   SIM=d3.forceSimulation(nodes).force('link',d3.forceLink(links).id(d=>d.id).distance(46).strength(.5)).force('charge',d3.forceManyBody().strength(-110)).force('center',d3.forceCenter(W/2,H/2)).force('collide',d3.forceCollide().radius(d=>r(d)+3)).force('x',d3.forceX(W/2).strength(.04)).force('y',d3.forceY(H/2).strength(.06))
    .on('tick',tick).stop();
@@ -688,15 +726,19 @@ function renderWeb(){
   svg.call(zoom.transform,T0);
   function select(d){sel=d;const nb=new Set([d.id]);links.forEach(l=>{if(l.source.id===d.id)nb.add(l.target.id);if(l.target.id===d.id)nb.add(l.source.id);});
     node.attr('opacity',x=>nb.has(x.id)?1:.15);label.attr('opacity',x=>nb.has(x.id)?1:0);link.attr('opacity',l=>l.source.id===d.id||l.target.id===d.id?1:.06);
-    const c=$('wcard');c.hidden=false;c.innerHTML='<span class="ki k-'+d.e.kind+'" style="width:30px;height:30px;display:grid;place-items:center">'+KI[d.e.kind].replace('<svg','<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"')+'</span><div class="tx"><div class="nm">'+esc(d.e.name)+'</div><div class="sm">'+(nb.size-1)+' links · '+esc(d.e.tagline||d.e.summary)+'</div></div><button class="wbtn" type="button" data-id="'+d.id+'">Open</button>';}
-  function clear(){sel=null;node.attr('opacity',1);link.attr('opacity',1);label.attr('opacity',d=>d.deg>=7?1:0);$('wcard').hidden=true;}
+    const ns=(D.adj[d.id]||[]).filter(x=>nm[x.id]&&nm[x.id].deg&&!hiddenLink(x.l)).sort((a,b)=>relRank(a.rel)-relRank(b.rel));const seen=new Set();
+    const chips=ns.filter(x=>!seen.has(x.id)&&seen.add(x.id)).map(x=>'<button class="cchip" type="button" data-wfocus="'+x.id+'"><i class="kd" style="background:'+KCOL[D.byId[x.id].kind]+'"></i>'+esc(D.byId[x.id].name)+'<small>'+esc(x.rev?x.l.rel:x.l.rev)+'</small></button>').join('');
+    const c=$('wcard');c.hidden=false;c.innerHTML='<div class="wtop"><span class="ki k-'+d.e.kind+'" style="width:30px;height:30px;display:grid;place-items:center;flex:none">'+KI[d.e.kind].replace('<svg','<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"')+'</span><div class="tx"><div class="nm">'+esc(d.e.name)+'</div><div class="sm">'+esc(d.e.tagline||d.e.summary)+'</div></div><button class="wbtn" type="button" data-id="'+d.id+'">Open</button></div>'
+      +(chips?'<div class="wl">'+seen.size+' connection'+(seen.size>1?'s':'')+' · tap to move along</div><div class="wch">'+chips+'</div>':'');c.scrollTop=0;}
+  function panTo(d){const k=Math.max(LK,1.5);svg.transition().duration(450).call(zoom.transform,d3.zoomIdentity.translate(W/2-k*d.x,H*.32-k*d.y).scale(k));}
+  renderWeb.go=id=>{const d=nm[id];if(d&&d.deg){select(d);panTo(d);}};
+  function clear(){sel=null;node.attr('opacity',1);link.attr('opacity',1);label.attr('opacity',d=>d.deg>=10||LK>1.6?1:0);$('wcard').hidden=true;}
   node.on('click',(ev,d)=>{ev.stopPropagation();sel&&sel.id===d.id?openEnt(d.id):select(d);});
   svg.on('click',()=>clear());
   node.call(d3.drag().on('start',(ev,d)=>{if(!ev.active)SIM.alphaTarget(.15).restart();d.fx=d.x;d.fy=d.y;}).on('drag',(ev,d)=>{d.fx=ev.x;d.fy=ev.y;}).on('end',(ev,d)=>{if(!ev.active)SIM.alphaTarget(0);d.fx=null;d.fy=null;}));
   $('wzi').onclick=()=>svg.transition().call(zoom.scaleBy,1.5);$('wzo').onclick=()=>svg.transition().call(zoom.scaleBy,1/1.5);
   $('wfit').onclick=()=>svg.transition().call(zoom.transform,T0);
-  wirePath();
-  if(renderWeb.focus){const f=nm[renderWeb.focus];renderWeb.focus=null;if(f)setTimeout(()=>select(f),400);}
+  if(renderWeb.focus){const id=renderWeb.focus;renderWeb.focus=null;setTimeout(()=>renderWeb.go(id),120);}
 }
 
 
@@ -736,6 +778,12 @@ function spoSheet(){
   draw();
 }
 $('spoBtn').onclick=spoSheet;
+
+function moreSheet(){const it=[['time','⌛','Timeline of the ages','Every age and its events, in order'],['show','📺','The show so far','Season by season, up to your line'],['trees','🌳','Bloodlines','Family trees: the Half-elven, the House of Finwë'],
+  ['quiz','❓','Who am I?','A quick quiz on names'],['bvs','⚖️','Book vs show','The big changes from Tolkien'],['places','🗺️','Geography','A sketch map of Middle-earth'],['connect','🔗','How are they connected?','Pick any two, see the path'],['legend','●','What the dots mean','Books, show and films']];
+  openSheet('<div class="stt">More</div><div class="list">'+it.map(([k,i,t,d])=>'<button class="mitem" type="button" data-x="'+k+'"><span class="mi">'+i+'</span><span><b>'+esc(t)+'</b><small>'+esc(d)+'</small></span></button>').join('')+'</div>');}
+$('moreBtn').onclick=moreSheet;
+
 $('legendMore').onclick=()=>openSheet('<div class="stt">Reading the dots</div>'
   +'<div class="note">Every entry has three dots: where it comes from.</div>'
   +'<div class="list">'
@@ -750,18 +798,21 @@ document.addEventListener('click',ev=>{
   if(rv){ev.preventDefault();ev.stopPropagation();
     if(!rv.classList.contains('arm')){document.querySelectorAll('.arm').forEach(x=>x.classList.remove('arm'));rv.classList.add('arm');const lk=rv.querySelector('.lock');if(lk)lk.textContent='Tap again to reveal';else rv.textContent='Tap again';return;}
     REVEALED.add(rv.dataset.rev);render();if(STACK.length)paintEnt(D.byId[STACK[STACK.length-1]]);return;}
-  const cn=ev.target.closest('[data-connect]');if(cn){PATH={a:cn.dataset.connect,b:PATH.a===cn.dataset.connect?PATH.b:(PATH.b===cn.dataset.connect?'feanor':PATH.b)};if(PATH.a===PATH.b)PATH.b=PATH.a==='sauron'?'gandalf':'sauron';VIEW='web';QUERY='';$('q').value='';closeAll();setTimeout(()=>{render();const pb=$('pathbox');if(pb)pb.scrollIntoView({block:'center'});},60);return;}
+  const cn=ev.target.closest('[data-connect]');if(cn){PATH={a:cn.dataset.connect,b:PATH.a===cn.dataset.connect?PATH.b:(PATH.b===cn.dataset.connect?'feanor':PATH.b)};if(PATH.a===PATH.b)PATH.b=PATH.a==='sauron'?'gandalf':'sauron';VIEW='connect';QUERY='';$('q').value='';closeAll();setTimeout(()=>{render();window.scrollTo({top:0});},60);return;}
   const cr=ev.target.closest('[data-crumb]');if(cr){const i=+cr.dataset.crumb;const back=STACK.length-1-i;if(back>0)history.go(-back);return;}
   const o=ev.target.closest('[data-id]');if(o&&!o.disabled){openEnt(o.dataset.id);return;}
   const a=ev.target.closest('[data-age]');if(a){const k=a.dataset.age;OPEN_AGES.has(k)?OPEN_AGES.delete(k):OPEN_AGES.add(k);render();return;}
   const f=ev.target.closest('[data-f]');if(f){const t=f.dataset.t;if(t==='people')PEOPLE_F=f.dataset.f;else KIND_F[t]=f.dataset.f;render();return;}
-  const wk=ev.target.closest('[data-wk]');if(wk){const K=renderWeb.k;const k=wk.dataset.wk;if(K.has(k)){if(K.size>1)K.delete(k);}else K.add(k);render();return;}
   const qa=ev.target.closest('[data-qa]');if(qa&&!QZ.done){QZ.done=true;QZ.n++;QZ.pick=qa.dataset.qa;if(QZ.pick===QZ.cur.a.id)QZ.ok++;renderQuiz();return;}
   if(ev.target.id==='qzNext'){QZ.adv=true;renderQuiz();return;}
   const pm=ev.target.closest('[data-pm]');if(pm){PEOPLE_MODE=pm.dataset.pm;render();return;}
   const tm=ev.target.closest('[data-tm]');if(tm){TIME_MODE=tm.dataset.tm;render();return;}
   if(ev.target.id==='dykNext'){const d=$('dyk');if(d)d.outerHTML=dykHtml();return;}
-  const t=ev.target.closest('.tab');if(t){VIEW=t.dataset.v;QUERY='';$('q').value='';$('qx').hidden=true;render();window.scrollTo({top:0});return;}
+  const md=ev.target.closest('[data-mode]');if(md){VIEW=md.dataset.mode;QUERY='';$('q').value='';$('qx').hidden=true;render();window.scrollTo({top:0});return;}
+  const fk=ev.target.closest('[data-fk]');if(fk){const k=fk.dataset.fk;FILT.has(k)?FILT.delete(k):FILT.add(k);try{localStorage.setItem('lore_filt',JSON.stringify([...FILT]));}catch(e){}render();return;}
+  const fo=ev.target.closest('[data-focus]');if(fo){renderWeb.focus=fo.dataset.focus;QUERY='';$('q').value='';$('qx').hidden=true;$('q').blur();render();return;}
+  const wf=ev.target.closest('[data-wfocus]');if(wf){ev.stopPropagation();renderWeb.go&&renderWeb.go(wf.dataset.wfocus);return;}
+  const xi=ev.target.closest('[data-x]');if(xi){closeSheet();const x=xi.dataset.x;if(x==='show'){VIEW='time';TIME_MODE='show';}else if(x==='time'){VIEW='time';TIME_MODE='tolkien';}else if(x==='legend'){$('legendMore').click();return;}else if(x==='bvs'){openEnt('book-vs-show');return;}else VIEW=x;QUERY='';$('q').value='';render();window.scrollTo({top:0});return;}
 });
 $('q').addEventListener('input',e=>{QUERY=e.target.value;$('qx').hidden=!QUERY;render();});
 $('qx').onclick=()=>{QUERY='';$('q').value='';$('qx').hidden=true;render();$('q').focus();};
