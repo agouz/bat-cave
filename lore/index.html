@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080A">
-<meta name="build" content="lore-7">
+<meta name="build" content="lore-8">
 <title>Middle-earth</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
@@ -474,11 +474,26 @@ function renderKind(kinds,key){
   const l=D.ents.filter(e=>e.id!=='book-vs-show'&&kinds.includes(e.kind)&&originOk(e,KIND_F[key])).sort((a,b)=>degree(b.id)-degree(a.id));
   $('view').innerHTML=filterChips(KIND_F[key],key)+'<div class="list" style="margin-top:8px">'+l.map(e=>rowHtml(e)).join('')+'</div>'+(l.length?'':'<div class="empty">Nothing matches that filter.</div>');
 }
+/* fuzzy search: accents ignored, spelling-alike (ph=f, c=k/s, y=i, double letters), typos, consonant skeleton */
+function simp(w){return w.replace(/ph/g,'f').replace(/c(?=[eiy])/g,'s').replace(/[ck]/g,'c').replace(/y/g,'i').replace(/(.)\1+/g,'$1');}
+function skel(w){return w[0]+w.slice(1).replace(/[aeiou]/g,'');}
+function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let p=Array.from({length:b.length+1},(_,i)=>i),pp=null;
+  for(let i=1;i<=a.length;i++){const c=[i];let mn=i;for(let j=1;j<=b.length;j++){let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+      if(pp&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,pp[j-2]+1);c[j]=v;if(v<mn)mn=v;}if(mn>max)return max+1;pp=p;p=c;}return p[b.length];}
+function fuzzyTerm(t,e){const st=simp(t),max=t.length>=6?2:t.length>=4?1:0;let best=99;
+  for(const w of e._w){const sw=simp(w);if(sw.startsWith(st))return 0.5;if(!max)continue;
+    const d=Math.min(lev(st,sw,max),sw.length>st.length?lev(st,sw.slice(0,st.length),max):99);if(d<best)best=d;
+    if(t.length>=5&&w.length>=5&&skel(st)===skel(sw))best=Math.min(best,1);}
+  return best<=max?best:null;}
 function renderSearch(){
-  const q=fold(QUERY.trim());const terms=q.split(/\s+/).filter(Boolean);
-  const scored=D.ents.filter(e=>VIEW!=='map'&&VIEW!=='text'||FILT.has(kk(e.kind))).map(e=>{let s=0;for(const t of terms){if(e._f.startsWith(t))s+=10;else if(e._f.includes(' '+t))s+=7;else if(e._f.includes(t))s+=5;else if(e._s.includes(t))s+=1;else return null;}return {e,s:s+degree(e.id)/50};}).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,60);
+  const q=fold(QUERY.trim()).replace(/[^a-z0-9\s'-]/g,' ');const terms=q.split(/\s+/).filter(Boolean);
+  let fuzzyUsed=false;
+  const scored=D.ents.filter(e=>VIEW!=='map'&&VIEW!=='text'||FILT.has(kk(e.kind))).map(e=>{if(!e._w)e._w=e._f.split(/[\s'-]+/).filter(Boolean);let s=0;
+    for(const t of terms){if(e._w.includes(t))s+=10;else if(e._f.startsWith(t))s+=9;else if(e._f.includes(' '+t))s+=7;else if(e._f.includes(t))s+=5;
+      else{const d=fuzzyTerm(t,e);if(d!=null){s+=d<1?6:4-d;if(d>=1)fuzzyUsed=true;}else if(e._s.includes(t))s+=1;else return null;}}
+    return {e,s:s+degree(e.id)/50};}).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,60);
   const onMap=VIEW==='map';
-  $('view').innerHTML=scored.length?'<div class="sec"><span>'+(onMap?'Tap to find it on the map':'Results')+'</span><span>'+scored.length+'</span></div><div class="list">'+scored.map(x=>{const r=rowHtml(x.e);return onMap&&!hiddenEnt(x.e)?r.replace('data-id=','data-focus='):r;}).join('')+'</div>':'<div class="empty">Nothing found for “'+esc(QUERY)+'”.</div>';
+  $('view').innerHTML=scored.length?(fuzzyUsed&&scored[0].s<5?'<div class="msg" style="margin:4px 2px">No exact match, showing the closest names.</div>':'')+'<div class="sec"><span>'+(onMap?'Tap to find it on the map':'Results')+'</span><span>'+scored.length+'</span></div><div class="list">'+scored.map(x=>{const r=rowHtml(x.e);return onMap&&!hiddenEnt(x.e)?r.replace('data-id=','data-focus='):r;}).join('')+'</div>':'<div class="empty">Nothing found for “'+esc(QUERY)+'”.</div>';
 }
 
 
