@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080A">
-<meta name="build" content="lore-10">
+<meta name="build" content="lore-11">
 <title>Middle-earth</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
@@ -761,7 +761,7 @@ function renderWeb(){
   const svg=d3.select('#web');const box=$('web').getBoundingClientRect();const W=box.width||360,H=box.height||520;
   svg.attr('viewBox',[0,0,W,H]);
   const g=svg.append('g');
-  const zoom=d3.zoom().scaleExtent([.3,5]).on('zoom',ev=>{g.attr('transform',ev.transform);LK=ev.transform.k;svg.classed('zin',LK>=1.5);label.attr('font-size',d=>(d.deg>=12?16:13)/Math.sqrt(LK)).attr('dy',d=>-r(d)-4/LK);if(!sel)label.attr('opacity',d=>d.deg>=10||LK>1.6?1:0);});
+  const zoom=d3.zoom().scaleExtent([.3,5]).on('zoom',ev=>{g.attr('transform',ev.transform);LK=ev.transform.k;label.attr('font-size',d=>(d.deg>=12?16:13)/Math.sqrt(LK)).attr('dy',d=>-r(d)-4/LK);if(!sel)label.attr('opacity',d=>d.deg>=10||LK>1.6?1:0);});
   svg.call(zoom).on('dblclick.zoom',null);
   const r=d=>4+Math.sqrt(d.deg)*2.2;
   const link=g.append('g').selectAll('line').data(links).join('line').attr('stroke',d=>relRank(d.l.rel)===0?'#8a6a2a':relRank(d.l.rel)===2?'#8a3a2b':'#2f3642').attr('stroke-width',1.1);
