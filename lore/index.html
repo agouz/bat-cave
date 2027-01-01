@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080A">
-<meta name="build" content="lore-8">
+<meta name="build" content="lore-9">
 <title>Middle-earth</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
@@ -269,6 +269,11 @@ h1{font-size:34px!important}
 .mitem{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--stone-2);color:var(--text);text-align:left;font:inherit;cursor:pointer}
 .mitem .mi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--stone-3);font-size:18px;flex:none}
 .mitem small{display:block;color:var(--dim);font-size:13px}
+.ehero{padding-right:100px;min-height:112px}
+.ebadge{position:absolute;right:16px;top:20px}
+#web .gly{display:none}
+#web.zin .gly{display:inline}
+#web.zin .wn circle{fill:#11141A;stroke:currentColor;stroke-width:1.8px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.25s;background:var(--stone-3);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:15px;z-index:99;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -625,6 +630,34 @@ function renderQuiz(){
     +q.opts.map(o=>'<button type="button" data-qa="'+o.id+'" class="'+(QZ.done?(o===q.a?'ok':(QZ.pick===o.id?'no':'')):'')+'"'+(QZ.done?' disabled':'')+'>'+esc(o.name)+'</button>').join('')+'</div>';
   if(QZ.done)h+='<div class="qn"><button class="fchip" type="button" data-id="'+q.a.id+'">Open '+esc(q.a.name)+'</button><button class="act" type="button" id="qzNext" style="flex:1">Next</button></div>';
   $('view').innerHTML=h+'</div><div class="msg">Clues come from each entry\u2019s summary, with the name blanked out. Only people before your spoiler line appear.</div>';}
+
+/* ---------- badges: original drawn emblems per entry (no photos) ---------- */
+const GLY={crown:'M4 17h16l1-9-5 4-4-7-4 7-5-4zM4 20h16',hat:'M12 3l5 14H7zM4 19h16',leaf:'M5 19c0-9 6-14 14-14 0 8-5 14-14 14zM5 19l8-8',
+ axe:'M10 3v18M10 5c5 0 8 2 8 5s-3 5-8 5',sword:'M14 4h6v6l-9 9-3-3zM5 16l3 3M4 20l2-2',fang:'M4 6h16l-3 11-3-6-2 8-2-8-3 6z',
+ sun:'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+ eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6',flame:'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 3 2 0-2-1-4 0-6z',
+ ring:'M12 5a7 6.5 0 1 0 .01 0M12 8.5a3.8 3.2 0 1 0 .01 0',gem:'M6 9l6-6 6 6-6 12zM6 9h12',tree:'M12 21v-5M12 3l6 8h-3l4 5H5l4-5H6z',
+ mount:'M3 20l6-11 4 6 2-3 6 8z',tower:'M8 21V8l4-5 4 5v13zM10 11h4',city:'M4 21V9h3v3h3V7h4v5h3V9h3v12z',forest:'M7 21v-4M17 21v-4M7 3l4 7H3zM7 8l4 9H3zM17 5l4 7h-8zM17 9l4 8h-8z',
+ isle:'M3 16c3-2 6 2 9 0s6-2 9 0M3 20c3-2 6 2 9 0s6-2 9 0M12 4l4 8H8z',door:'M7 21V11a5 5 0 0 1 10 0v10zM14 16h.01',star:'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z',
+ folk:'M8 9a3 3 0 1 0 0-.01M16 9a3 3 0 1 0 0-.01M2 20c.8-3.6 3.3-5.5 6-5.5s5.2 1.9 6 5.5M12.5 15.2c1-.5 2.2-.7 3.5-.7 2.7 0 5.2 1.9 6 5.5',glass:'M6 3h12M6 21h12M7 3c0 6 10 6 10 9s-10 3-10 9M17 3c0 6-10 6-10 9s10 3 10 9',
+ hammer:'M4 20l9-9M11 5l6-2 4 4-2 6-4-1-3-3z',orb:'M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16M8 9c2-2 6-2 8 0'};
+const GOVR={sauron:'eye',melkor:'crown',eru:'sun',balrog:'flame',balrogs:'flame','flame-udun':'flame','secret-fire':'flame',silmarils:'gem',mithril:'gem',palantiri:'orb',
+ 'one-ring':'ring',rings:'ring','the-three':'ring','the-seven':'ring','the-nine':'ring',narya:'ring',nenya:'ring',vilya:'ring','two-trees':'tree','white-tree':'tree',
+ 'feanor-hammer':'hammer','finrod-dagger':'sword',narsil:'sword',phial:'star',oath:'flame','doom-mandos':'eye','book-vs-show':'star',nazgul:'crown','witch-king':'crown',
+ 'mount-doom':'mount',gundabad:'mount','khazad-dum':'mount',erebor:'mount',weathertop:'mount','barad-dur':'tower',isengard:'tower',ostirith:'tower','minas-ithil':'tower','minas-tirith':'tower',
+ armenelos:'city','ost-in-edhil':'city',pelargir:'city',umbar:'city','grey-havens':'city',tirharad:'city',lothlorien:'forest',withywindle:'forest',doriath:'forest',rivendell:'forest',
+ numenor:'isle',valinor:'isle',arda:'orb','middle-earth':'orb',alqualonde:'isle',angband:'tower',utumno:'flame',smaug:'flame',ungoliant:'eye',ents:'tree',eagles:'star',
+ 'war-of-wrath':'sword','last-alliance':'sword','five-armies':'sword','war-ring':'sword','gundabad-battle':'sword','fall-eregion':'sword',kinslaying:'sword','arnor-falls':'sword',
+ 'forging-three':'ring','forging-seven-nine':'ring','forging-one':'ring','isildur-ring':'ring',gladden:'ring','deagol-finds':'ring','bilbo-finds':'ring','ring-destroyed':'ring',
+ darkening:'tree','sun-moon':'sun',music:'sun',downfall:'isle','numenor-founded':'isle','southlands-eruption':'flame','sailing-west':'isle'};
+const KINGS=new Set(['tar-palantir','pharazon','miriel','elendil','elros','aragorn','gil-galad','thingol','durin-iii','theoden','khamul','finwe','fingolfin','thranduil','thorin','denethor','celebrimbor','elrond','galadriel','celeborn']);
+const WIZ=new Set(['gandalf','saruman','radagast','blue-wizards','dark-wizard','istari','tom-bombadil']);
+function glyphOf(e){if(GOVR[e.id])return GOVR[e.id];if(e.kind==='age')return 'glass';if(e.kind==='race'||e.kind==='group')return 'folk';
+  if(e.kind==='event')return 'star';if(e.kind==='thing')return 'gem';if(e.kind==='place')return 'mount';
+  if(WIZ.has(e.id))return 'hat';if(KINGS.has(e.id))return 'crown';const g=groupOf(e);
+  return g==='Powers'?'sun':g==='Elves'?'leaf':g==='Dwarves'?'axe':g==='Orcs'?'fang':g==='Hobbits & Harfoots'?'door':g==='Men'?'sword':'star';}
+function badgeSvg(e,size,ring){const c=KCOL[e.kind];return '<svg class="badge" width="'+size+'" height="'+size+'" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#11141A" stroke="'+c+'" stroke-width="'+(ring||2.5)+'"/><g transform="translate(9 9) scale(.9167)" fill="none" stroke="'+c+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+GLY[glyphOf(e)]+'"/></g></svg>';}
+function glyphDefs(){return '<defs>'+Object.entries(GLY).map(([k,d])=>'<symbol id="gl-'+k+'" viewBox="0 0 24 24"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>').join('')+'</defs>';}
 /* ---------- entity page ---------- */
 function openEnt(id,push=true){const e=D.byId[id];if(!e)return;if(!hiddenEnt(e))recentAdd(id);
   if(push){STACK.push(id);history.pushState({lore:id,depth:STACK.length},'');}
@@ -640,7 +673,7 @@ function paintEnt(e){
   if(hid){$('ovBody').innerHTML='<div class="ehero"><div class="ekind k-'+e.kind+'">'+KI[e.kind].replace('<svg','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"')+KIND[e.kind]+'</div><div class="ename">Hidden</div><div class="etag">'+esc(whyHidden(e))+'</div></div><div class="ebody"><p class="esum">This entry is past your spoiler line.</p><button class="act" type="button" id="revealEnt">Show it anyway</button></div>';
     $('revealEnt').onclick=()=>{REVEALED.add('e:'+e.id);paintEnt(e);render();};return;}
   const n=neighbors(e.id);
-  let h='<div class="ehero"><div class="ekind k-'+e.kind+'">'+KI[e.kind].replace('<svg','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"')+esc(KIND[e.kind])+(e.year_label?' · <span style="color:var(--gold)">'+esc(e.year_label)+'</span>':'')+'</div>'
+  let h='<div class="ehero"><div class="ebadge">'+badgeSvg(e,76,2.5)+'</div><div class="ekind k-'+e.kind+'">'+KI[e.kind].replace('<svg','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"')+esc(KIND[e.kind])+(e.year_label?' · <span style="color:var(--gold)">'+esc(e.year_label)+'</span>':'')+'</div>'
    +'<div class="ename">'+esc(e.name)+'</div>'+(e.tagline?'<div class="etag">'+esc(e.tagline)+'</div>':'')
    +(e.aka.length?'<div class="eaka">Also: '+e.aka.map(esc).join(' · ')+'</div>':'')+'</div><div class="ebody">';
   h+='<p class="esum">'+esc(e.summary)+'</p>';
@@ -702,11 +735,11 @@ function egoSvg(e,vis){
   arr.forEach((x,i)=>{const a=-Math.PI/2+i*2*Math.PI/arr.length;const nx=cx+RX*Math.cos(a),ny=cy+RY*Math.sin(a);const nl=x.rev?x.l.rel:x.l.rev;const t=D.byId[x.id];
     const col=relRank(x.rel)===0?'#D9A441':relRank(x.rel)===2?'#E0674B':'#4b5462';
     lines+='<line x1="'+cx+'" y1="'+cy+'" x2="'+nx.toFixed(1)+'" y2="'+ny.toFixed(1)+'" stroke="'+col+'" stroke-width="1.6" opacity=".8" style="stroke-dasharray:200;stroke-dashoffset:200;animation:draw .6s '+(i*30)+'ms ease forwards"/>';
-    const anchor=Math.abs(Math.cos(a))<.3?'middle':Math.cos(a)>0?'start':'end';const lx=nx+(anchor==='start'?12:anchor==='end'?-12:0),ly=ny+(anchor==='middle'?(Math.sin(a)>0?22:-27):4);
+    const anchor=Math.abs(Math.cos(a))<.3?'middle':Math.cos(a)>0?'start':'end';const lx=nx+(anchor==='start'?15:anchor==='end'?-15:0),ly=ny+(anchor==='middle'?(Math.sin(a)>0?26:-31):4);
     const nm=t.name.length>17?t.name.slice(0,16)+'…':t.name;
-    nodes+='<g class="nd" data-id="'+t.id+'" role="button" aria-label="'+esc(t.name)+'" style="opacity:0;animation:pop .35s '+(150+i*30)+'ms ease forwards"><circle cx="'+nx.toFixed(1)+'" cy="'+ny.toFixed(1)+'" r="22" fill="transparent"/><circle cx="'+nx.toFixed(1)+'" cy="'+ny.toFixed(1)+'" r="7" fill="'+KCOL[t.kind]+'" stroke="#0a0c10" stroke-width="2"/><text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anchor+'">'+esc(nm)+'</text><text x="'+lx.toFixed(1)+'" y="'+(ly+13).toFixed(1)+'" text-anchor="'+anchor+'" style="font-size:10px;fill:#8E9199">'+esc(nl)+'</text></g>';});
-  const center='<circle cx="'+cx+'" cy="'+cy+'" r="20" fill="'+KCOL[e.kind]+'" opacity=".18"/><circle cx="'+cx+'" cy="'+cy+'" r="11" fill="'+KCOL[e.kind]+'" stroke="#0a0c10" stroke-width="2"/>';
-  return '<svg class="ego" viewBox="0 0 '+W+' '+H+'" style="overflow:visible"><style>@keyframes draw{to{stroke-dashoffset:0}}@keyframes pop{to{opacity:1}}</style>'+lines+center+nodes+'</svg>'+(more?'<div class="note" style="text-align:center;padding:2px 0 6px">+'+more+' more below</div>':'');
+    nodes+='<g class="nd" data-id="'+t.id+'" role="button" aria-label="'+esc(t.name)+'" style="opacity:0;animation:pop .35s '+(150+i*30)+'ms ease forwards"><circle cx="'+nx.toFixed(1)+'" cy="'+ny.toFixed(1)+'" r="22" fill="transparent"/><circle cx="'+nx.toFixed(1)+'" cy="'+ny.toFixed(1)+'" r="11" fill="#11141A" stroke="'+KCOL[t.kind]+'" stroke-width="2"/><use href="#gl-'+glyphOf(t)+'" x="'+(nx-6.5).toFixed(1)+'" y="'+(ny-6.5).toFixed(1)+'" width="13" height="13" style="color:'+KCOL[t.kind]+'"/><text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anchor+'">'+esc(nm)+'</text><text x="'+lx.toFixed(1)+'" y="'+(ly+13).toFixed(1)+'" text-anchor="'+anchor+'" style="font-size:10px;fill:#8E9199">'+esc(nl)+'</text></g>';});
+  const center='<circle cx="'+cx+'" cy="'+cy+'" r="26" fill="'+KCOL[e.kind]+'" opacity=".14"/><circle cx="'+cx+'" cy="'+cy+'" r="18" fill="#11141A" stroke="'+KCOL[e.kind]+'" stroke-width="2.5"/><use href="#gl-'+glyphOf(e)+'" x="'+(cx-10)+'" y="'+(cy-10)+'" width="20" height="20" style="color:'+KCOL[e.kind]+'"/>';
+  return '<svg class="ego" viewBox="0 0 '+W+' '+H+'" style="overflow:visible"><style>@keyframes draw{to{stroke-dashoffset:0}}@keyframes pop{to{opacity:1}}</style>'+glyphDefs()+lines+center+nodes+'</svg>'+(more?'<div class="note" style="text-align:center;padding:2px 0 6px">+'+more+' more below</div>':'');
 }
 
 /* ---------- web graph ---------- */
@@ -725,16 +758,19 @@ function renderWeb(){
   const svg=d3.select('#web');const box=$('web').getBoundingClientRect();const W=box.width||360,H=box.height||520;
   svg.attr('viewBox',[0,0,W,H]);
   const g=svg.append('g');
-  const zoom=d3.zoom().scaleExtent([.3,5]).on('zoom',ev=>{g.attr('transform',ev.transform);LK=ev.transform.k;label.attr('font-size',d=>(d.deg>=12?16:13)/Math.sqrt(LK)).attr('dy',d=>-r(d)-4/LK);if(!sel)label.attr('opacity',d=>d.deg>=10||LK>1.6?1:0);});
+  const zoom=d3.zoom().scaleExtent([.3,5]).on('zoom',ev=>{g.attr('transform',ev.transform);LK=ev.transform.k;svg.classed('zin',LK>=1.5);label.attr('font-size',d=>(d.deg>=12?16:13)/Math.sqrt(LK)).attr('dy',d=>-r(d)-4/LK);if(!sel)label.attr('opacity',d=>d.deg>=10||LK>1.6?1:0);});
   svg.call(zoom).on('dblclick.zoom',null);
   const r=d=>4+Math.sqrt(d.deg)*2.2;
   const link=g.append('g').selectAll('line').data(links).join('line').attr('stroke',d=>relRank(d.l.rel)===0?'#8a6a2a':relRank(d.l.rel)===2?'#8a3a2b':'#2f3642').attr('stroke-width',1.1);
-  const node=g.append('g').selectAll('circle').data(nodes).join('circle').attr('r',r).attr('fill',d=>KCOL[d.e.kind]).attr('stroke','#0a0c10').attr('stroke-width',1.5).style('cursor','pointer');
+  svg.append(()=>{const t=document.createElementNS('http://www.w3.org/2000/svg','g');t.innerHTML=glyphDefs();return t;});
+  const node=g.append('g').selectAll('g').data(nodes).join('g').attr('class','wn').style('cursor','pointer').style('color',d=>KCOL[d.e.kind]);
+  node.append('circle').attr('r',r).attr('fill',d=>KCOL[d.e.kind]).attr('stroke','#0a0c10').attr('stroke-width',1.5);
+  node.append('use').attr('class','gly').attr('href',d=>'#gl-'+glyphOf(d.e)).attr('x',d=>-r(d)*.62).attr('y',d=>-r(d)*.62).attr('width',d=>r(d)*1.24).attr('height',d=>r(d)*1.24);
   const label=g.append('g').selectAll('text').data(nodes).join('text').text(d=>d.e.name).attr('font-size',d=>d.deg>=12?13:11).attr('text-anchor','middle').attr('dy',d=>-r(d)-4).attr('opacity',d=>d.deg>=10?1:0);
   if(SIM)SIM.stop();
   SIM=d3.forceSimulation(nodes).force('link',d3.forceLink(links).id(d=>d.id).distance(46).strength(.5)).force('charge',d3.forceManyBody().strength(-110)).force('center',d3.forceCenter(W/2,H/2)).force('collide',d3.forceCollide().radius(d=>r(d)+3)).force('x',d3.forceX(W/2).strength(.04)).force('y',d3.forceY(H/2).strength(.06))
    .on('tick',tick).stop();
-  function tick(){link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);node.attr('cx',d=>d.x).attr('cy',d=>d.y);label.attr('x',d=>d.x).attr('y',d=>d.y);}
+  function tick(){link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);node.attr('transform',d=>'translate('+d.x+','+d.y+')');label.attr('x',d=>d.x).attr('y',d=>d.y);}
   for(let i=0;i<320;i++)SIM.tick();tick();
   const xs=nodes.map(n=>n.x).sort((a,b)=>a-b),ys=nodes.map(n=>n.y).sort((a,b)=>a-b);const q=(a,f)=>a[Math.max(0,Math.min(a.length-1,Math.round(f*(a.length-1))))];const x0=q(xs,.03)-20,x1=q(xs,.97)+20,y0=q(ys,.03)-26,y1=q(ys,.97)+20;
   const k0=Math.min(W/(x1-x0),H/(y1-y0),1.4);const T0=d3.zoomIdentity.translate(W/2-k0*(x0+x1)/2,H/2-k0*(y0+y1)/2).scale(k0);
