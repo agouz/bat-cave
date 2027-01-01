@@ -219,6 +219,7 @@ const ICONS={
   vault:'<svg viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="4"/><circle cx="24" cy="24" r="7"/><path d="M24 17v3M24 28v3M17 24h3M28 24h3M12 39v3M36 39v3"/></svg>',
   chart:'<svg viewBox="0 0 48 48"><path d="M8 40h32"/><path d="M10 32l9-9 7 6 12-14"/><path d="M31 15h7v7"/></svg>',
   globe:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16"/><path d="M8 24h32M24 8c6 5 6 27 0 32M24 8c-6 5-6 27 0 32"/></svg>',
+  mask:'<svg viewBox="0 0 48 48"><path d="M6 18c6-6 12-6 18 0 6-6 12-6 18 0-2 10-8 16-18 16S8 28 6 18z"/><path d="M16 21h4M28 21h4"/></svg>',
   ring:'<svg viewBox="0 0 48 48"><ellipse cx="24" cy="27" rx="15" ry="13"/><ellipse cx="24" cy="27" rx="9" ry="7.5"/><path d="M18 9l6-4 6 4-6 5z"/></svg>',
   default:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="14"/><path d="M24 16v16M16 24h16"/></svg>'
 };
@@ -374,6 +375,8 @@ const LIVE_FNS={
   '/travel/':async()=>{const {data}=await sb.from('travel_visits').select('iso2,kind,certainty');if(!data)return null;
     const c=new Set(data.filter(v=>v.kind!=='transit'&&v.certainty!=='uncertain').map(v=>v.iso2)).size;const u=data.filter(v=>v.certainty==='uncertain').length;
     return {t:c+' countries visited'+(u?' · '+u+' to check':''),warn:u>0};},
+  '/gotham/':async()=>{const [n,{data}]=await Promise.all([cnt('gotham_entities'),sb.from('gotham_works').select('seen')]);
+    return n?{t:n+' entries'+(data?' · seen '+data.filter(x=>x.seen).length+' of '+data.length:'')}:null;},
   '/lore/':async()=>{const [n,{data}]=await Promise.all([cnt('lore_entities'),sb.from('lore_settings').select('season,episode').eq('id',1).maybeSingle()]);
     return n?{t:n+' entries'+(data?' · watched to S'+data.season+'·E'+data.episode:'')}:null;},
   '/watchlist/':async()=>{const n=await cnt('watchlist',q=>q.is('watched_at',null));return n==null?null:{t:n?n+' to watch':'Nothing queued'};},
