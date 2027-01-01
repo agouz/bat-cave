@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080A">
-<meta name="build" content="gotham-1">
+<meta name="build" content="gotham-2">
 <title>Gotham</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
@@ -290,6 +290,7 @@ h1{font-size:34px!important}
 .wk .wt{flex:1;min-width:0}.wk .wt small{display:block;color:var(--dim);font-size:13px}
 .filt .fchip{padding:0 9px;font-size:13.5px;gap:5px}
 .banner{border:1px dashed var(--gold);border-radius:14px;padding:12px 14px;margin:6px 0 10px;color:#e8dcc0;font-size:15px;line-height:1.45;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.piclink{display:flex;width:max-content;align-items:center;min-height:36px;margin-top:6px;padding:0 10px;border-radius:999px;border:1px solid currentColor;color:inherit;font-size:13px;text-decoration:none;opacity:.9}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.25s;background:var(--stone-3);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:15px;z-index:99;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -718,6 +719,7 @@ function paintEnt(e){
   requestAnimationFrame(()=>{const g=$('ovBody').querySelector('.ego');if(g)g.classList.add('in');});
 }
 function relRank(r){if(/father|mother|son|daughter|brother|sister|twin|married|grand|ancestor|descend|heir|cousin|kinsman|uncle/.test(r))return 0;if(/forged|made|created|founded|built/.test(r))return 1;if(FOE.test(r))return 2;return 3;}
+function picLink(q,label){return '<a class="piclink" href="https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q)+'" target="_blank" rel="noopener">'+(label||'Pictures')+' ↗</a>';}
 function originCard(e){
   const bk=e.books.map(b=>BOOKS[b]).filter(Boolean);const fl=e.films.map(f=>FILMS[f]).filter(Boolean);
   const showOn=!!e.show_first;const C=e.cast||{};
@@ -956,7 +958,7 @@ function render(){
   if(VIEW==='text')return renderText();
   ({index:renderIndex,quiz:renderQuiz,connect:renderConnect})[VIEW]();
   $('view').insertAdjacentHTML('afterbegin','<div class="xhead"><button class="fchip" type="button" data-mode="map">‹ Map</button><span class="xt">'+esc(EXTRAS[VIEW])+'</span></div>');}
-function originCard(e){const C=e.cast||{};const p=(m,body)=>'<div class="oc '+m+(e.media.includes(m)?' on':'')+'"><div class="oh">'+esc(MEDIA[m][0])+'</div><div class="od">'+body+'</div></div>';
+function originCard(e){const C=e.cast||{};const PQ={C:' comics',A:' animated',S:' movie',G:' video game'};const p=(m,body)=>'<div class="oc '+m+(e.media.includes(m)?' on':'')+'"><div class="oh">'+esc(MEDIA[m][0])+'</div><div class="od">'+body+(e.media.includes(m)?picLink(e.name+(e.kind==='place'||e.kind==='thing'?' Batman':'')+PQ[m]):'')+'</div></div>';
   return '<div class="card"><div class="origin o4">'
    +p('C',e.media.includes('C')?(e.debut&&!/Series|Animated|Phantasm|Beyond \(/.test(e.debut)?'First: '+esc(e.debut):'Yes'):'Not in comics')
    +p('A',e.media.includes('A')?(C.animation?'Voiced by '+esc(C.animation):'Yes'):'Not in animation')

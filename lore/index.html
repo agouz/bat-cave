@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080A">
-<meta name="build" content="lore-9">
+<meta name="build" content="lore-10">
 <title>Middle-earth</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
@@ -274,6 +274,7 @@ h1{font-size:34px!important}
 #web .gly{display:none}
 #web.zin .gly{display:inline}
 #web.zin .wn circle{fill:#11141A;stroke:currentColor;stroke-width:1.8px}
+.piclink{display:flex;width:max-content;align-items:center;min-height:36px;margin-top:6px;padding:0 10px;border-radius:999px;border:1px solid currentColor;color:inherit;font-size:13px;text-decoration:none;opacity:.9}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.25s;background:var(--stone-3);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:15px;z-index:99;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -702,14 +703,16 @@ function paintEnt(e){
   requestAnimationFrame(()=>{const g=$('ovBody').querySelector('.ego');if(g)g.classList.add('in');});
 }
 function relRank(r){if(/father|mother|son|daughter|brother|sister|twin|married|grand|ancestor|descend|heir|cousin|kinsman|uncle/.test(r))return 0;if(/forged|made|created|founded|built/.test(r))return 1;if(FOE.test(r))return 2;return 3;}
+
+function picLink(q,label){return '<a class="piclink" href="https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q)+'" target="_blank" rel="noopener">'+(label||'Pictures')+' ↗</a>';}
 function originCard(e){
   const bk=e.books.map(b=>BOOKS[b]).filter(Boolean);const fl=e.films.map(f=>FILMS[f]).filter(Boolean);
   const showOn=!!e.show_first;const C=e.cast||{};
   const showTxt=showOn?(e.show_mention?'Mentioned, not seen':'From '+epTxt(e.show_first)):'Not in the show';
   let h='<div class="card"><div class="origin">'
-   +'<div class="oc B'+(bk.length?' on':'')+'"><div class="oh">'+OI.B+'Books</div><div class="od">'+(bk.length?bk.map(esc).join('<br>'):'Not in the books')+'</div></div>'
-   +'<div class="oc S'+(showOn?' on':'')+'"><div class="oh">'+OI.S+'Show</div><div class="od">'+esc(showTxt)+(C.show?'<div class="cast">Played by '+esc(C.show)+'</div>':'')+'</div></div>'
-   +'<div class="oc F'+(fl.length?' on':'')+'"><div class="oh">'+OI.F+'Films</div><div class="od">'+(fl.length?fl.map(esc).join('<br>'):'Not in the films')+(C.films&&fl.length?'<div class="cast">Played by '+esc(C.films)+'</div>':'')+'</div></div></div>';
+   +'<div class="oc B'+(bk.length?' on':'')+'"><div class="oh">'+OI.B+'Books</div><div class="od">'+(bk.length?bk.map(esc).join('<br>')+picLink(e.name+' Tolkien illustration','Art'):'Not in the books')+'</div></div>'
+   +'<div class="oc S'+(showOn?' on':'')+'"><div class="oh">'+OI.S+'Show</div><div class="od">'+esc(showTxt)+(C.show?'<div class="cast">Played by '+esc(C.show)+'</div>':'')+(showOn&&!e.show_mention?picLink(e.name+' Rings of Power'):'')+'</div></div>'
+   +'<div class="oc F'+(fl.length?' on':'')+'"><div class="oh">'+OI.F+'Films</div><div class="od">'+(fl.length?fl.map(esc).join('<br>'):'Not in the films')+(C.films&&fl.length?'<div class="cast">Played by '+esc(C.films)+'</div>':'')+(fl.length?picLink(e.name+(e.films.includes('L')?' Lord of the Rings film':' Hobbit film')):'')+'</div></div></div>';
   if(e.origin_note)h+='<div class="onote"><span>✦</span><span><b>'+esc(e.origin_note)+'</b></span></div>';
   return h+'</div>';
 }
