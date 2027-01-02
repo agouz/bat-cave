@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="Movies">
 <meta name="theme-color" content="#07080A">
+<meta name="build" content="movies-2">
 <title>Movies</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
@@ -113,6 +114,17 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .quiet button,.edit{min-height:44px;padding:0 14px;border:none;background:none;color:var(--dim);font:600 15px var(--body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .edit{color:var(--gold);padding:0;justify-self:start}
 .quiet .arm{color:#E58A74}
+/* watched: small header, big score, my review; the rest is folded away */
+.mineview .dh .thumb{width:54px;height:81px;border-radius:6px}.mineview .dh{align-items:center}.mineview .dt{font-size:26px}
+.verdict.solo{grid-template-columns:1fr;gap:12px}
+.verdict.solo .num{font-size:124px;line-height:.82}
+.verdict.solo p{font-size:19px;line-height:1.55}
+details summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;color:var(--dim);font-weight:600;font-size:16px;list-style:none;border-top:1px solid var(--line)}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";font-size:22px}details[open] summary::after{content:"\2212"}
+.inf{display:grid;gap:12px;padding-top:4px}.inf>:empty{display:none}
+.plain summary{display:none}
+#upd{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:80;max-width:528px;margin:0 auto;min-height:52px;border:none;border-radius:14px;background:var(--gold);color:#16110A;font:600 17px var(--body);cursor:pointer}
 /* my rating */
 .mine{color:var(--gold);font-weight:700}
 .rl{font-weight:600;font-size:16px;margin-bottom:8px}
@@ -159,6 +171,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
   <div class="attr">Title details and the TMDB score come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data is provided by JustWatch.</div>
 </div>
 
+<button id="upd" type="button" hidden>New version ready. Tap to update</button>
 <div id="sheet" class="sheet" hidden>
   <div class="sbg" id="sbg"></div>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="dt">
@@ -172,12 +185,13 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
       <div class="rate" id="drate" role="group" aria-labelledby="drl"></div>
       <textarea id="dtake" class="ntin" maxlength="1000" placeholder="My take (optional)" aria-label="My take"></textarea>
     </div>
-    <div id="dinfo" style="display:grid;gap:14px">
+    <details id="dinfo"><summary id="dsum">About this title</summary><div class="inf">
+      <div class="cast" id="dfacts"></div>
       <div class="tag" id="dtag"></div>
       <div class="ov" id="dov"></div>
       <div class="cast" id="dcast"></div>
       <div class="pv" id="dpv"></div>
-    </div>
+    </div></details>
     <input id="dnote" class="ntin" type="text" maxlength="200" placeholder="Who suggested it? (optional)" aria-label="Who suggested it" autocomplete="off">
     <div class="msg" id="dmsg" role="status" aria-live="polite"></div>
     <div class="row2" id="dbtns"><button class="act" id="dact"></button><button class="act ghost" id="dact2" hidden></button></div>
@@ -441,11 +455,10 @@ function fillProviders(d){
 }
 function fillDetail(d,full){
   $("dt").textContent=d.title;poster($("dp"),d.poster_path,"w342");
-  const bits=[d.media_type==="tv"?"Show":"Film"];if(d.year)bits.push(d.year);
-  if(d.runtime)bits.push(d.runtime+" min");if(d.seasons)bits.push(d.seasons+(d.seasons===1?" season":" seasons"));
-  if(d.rating)bits.push("TMDB "+d.rating);
-  const dm=$("dm");dm.textContent=bits.join(", ");
-  if(d.genres&&d.genres.length){dm.appendChild(document.createElement("br"));dm.append(d.genres.join(", "));}
+  $("dm").textContent=(d.media_type==="tv"?"Show":"Film")+(d.year?", "+d.year:"");
+  const bits=[];if(d.runtime)bits.push(d.runtime+" min");if(d.seasons)bits.push(d.seasons+(d.seasons===1?" season":" seasons"));
+  if(d.genres&&d.genres.length)bits.push(d.genres.join(", "));if(d.rating)bits.push("TMDB score "+d.rating);
+  $("dfacts").textContent=bits.join(". ");
   $("dtag").textContent=d.tagline||"";
   $("dov").textContent=d.overview||(full?"No description available.":"Loading\u2026");
   $("dcast").textContent=d.cast&&d.cast.length?"Cast: "+d.cast.join(", "):"";
@@ -462,7 +475,7 @@ function paintView(ex){
     if(t){const p=document.createElement("p");p.textContent=t;x.appendChild(p);}
     v.append(n,x);
   };
-  const ks=seasonKeys(ex);
+  const ks=seasonKeys(ex);v.classList.toggle("solo",!ks.length);
   if(ex.my_rating||ex.my_take||!ks.length)line(ex.my_rating,ks.length?"Whole show":"",ex.my_take||(ex.my_rating?meaning(ex.my_rating):"Not rated yet"));
   ks.slice().reverse().forEach(k=>{const m=ex.my_seasons[k];line(m.r,m.n||"Season "+k,m.t);});
 }
@@ -470,7 +483,10 @@ function paintView(ex){
 function setAction(d,fresh){
   const a=$("dact"),b=$("dact2"),ex=onList(d),watched=!!(ex&&ex.watched_at),edit=watched&&editing;
   a.onclick=b.onclick=null;a.disabled=b.disabled=false;b.hidden=true;a.classList.remove("ghost");
-  $("dview").hidden=$("dedit").hidden=!watched||edit;$("dmine").hidden=!edit;$("dinfo").hidden=edit;$("dinfo").style.display=edit?"none":"grid";
+  $("dview").hidden=$("dedit").hidden=!watched||edit;$("dmine").hidden=!edit;$("dinfo").hidden=edit;
+  $("dinfo").classList.toggle("plain",!watched);if(!watched)$("dinfo").open=true;else if(fresh)$("dinfo").open=false;
+  $("dsum").textContent=d.media_type==="tv"?"About the show":"About the film";
+  document.querySelector(".card").classList.toggle("mineview",watched);
   $("dnote").hidden=watched&&!edit;$("dbtns").hidden=watched&&!edit;$("dquiet").hidden=!edit;
   $("dbtns").style.gridTemplateColumns=edit?"1fr":"";
   if(fresh&&ex)$("dnote").value=ex.note||"";
@@ -522,6 +538,19 @@ async function openDetail(d,from,edit){
 function closeDetail(){dTok++;$("sheet").hidden=true;document.documentElement.style.overflow="";if(opener&&opener.focus)opener.focus();}
 $("sx").addEventListener("click",closeDetail);$("sbg").addEventListener("click",closeDetail);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeDetail();});
+
+/* ---------- updates: compare the build tag with the published page ---------- */
+const BUILD=document.querySelector('meta[name="build"]').content;let updAt=0;
+async function checkUpdate(){
+  if(Date.now()-updAt<60000)return;updAt=Date.now();
+  try{
+    const t=await(await fetch(location.pathname,{cache:"reload"})).text(),m=t.match(/<meta name="build" content="([^"]+)"/);
+    if(m&&m[1]!==BUILD)$("upd").hidden=false;
+  }catch(e){}
+}
+$("upd").addEventListener("click",()=>location.reload());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate();});
+setTimeout(checkUpdate,3000);
 
 /* ---------- boot ---------- */
 async function boot(){
