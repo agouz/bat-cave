@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="Movies">
 <meta name="theme-color" content="#07080A">
-<meta name="build" content="movies-2">
+<meta name="build" content="movies-3">
 <title>Movies</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
@@ -296,7 +296,7 @@ function render(){
   const groups=new Map(),put=(k,i)=>{if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);};
   if(wSort==="score"){
     list.forEach(i=>put(score(i),i));
-    [...groups.keys()].sort((a,b)=>(a===0?-1:b===0?1:b-a)).forEach(k=>box.appendChild(k?shelf(String(k),meaning(k),groups.get(k),k<7?"low":"",false):shelf("New","Not rated yet",groups.get(k),"sm",false)));
+    [...groups.keys()].sort((a,b)=>b-a).forEach(k=>box.appendChild(k?shelf(String(k),meaning(k),groups.get(k),k<7?"low":"",false):shelf("To rate","No score yet",groups.get(k),"sm low",false)));
   }else{
     const f=new Intl.DateTimeFormat("en-AU",{month:"short",year:"numeric",timeZone:"Australia/Sydney"});
     list.forEach(i=>put(known(i)?f.format(new Date(i.watched_at)):"",i));
