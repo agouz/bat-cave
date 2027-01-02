@@ -91,8 +91,13 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .rate{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .rate button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-family:var(--display);font-weight:800;font-size:20px;cursor:pointer}
 .rate button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#16110A}
+.rate .half{grid-column:1/-1;font-size:16px;letter-spacing:.06em}.rate button:disabled{opacity:.4;cursor:not-allowed}
+.seas{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.seas button{min-height:44px;min-width:48px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--text);font:600 14px var(--body);cursor:pointer}
+.seas button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 textarea.ntin{min-height:84px;padding:12px 14px;margin-top:10px;resize:vertical;line-height:1.4;display:block}
-.sortb{border:1px solid var(--line);border-radius:12px;background:var(--stone);color:var(--text);min-height:44px;padding:0 14px;font:600 14px var(--body);cursor:pointer;margin:0 0 8px}
+.sortb{border:1px solid var(--line);border-radius:12px;background:var(--stone);color:var(--text);min-height:44px;padding:0 14px;font:600 14px var(--body);cursor:pointer;margin:0}
+.wctl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}select.sortb{max-width:100%;font-size:16px}
 /* safe-top layer: a backdrop over the status bar so nothing scrolls visibly under the Dynamic Island; sticky bars sit below it */
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:9000;background:var(--bg);pointer-events:none}
 </style>
@@ -110,7 +115,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
     <ul id="list" class="list"></ul>
     <div id="empty" class="empty" hidden>Nothing here yet. Search above to add your first one.</div>
     <button id="wtoggle" class="whead" type="button" aria-expanded="false" hidden><span id="wlabel"></span><span id="wchev">+</span></button>
-    <button id="wsort" class="sortb" type="button" hidden></button>
+    <div class="wctl" id="wctl" hidden><select id="wgenre" class="sortb" aria-label="Filter by genre"></select><button id="wsort" class="sortb" type="button"></button></div>
     <ul id="wlist" class="list" style="margin-top:6px" hidden></ul>
     <div id="msg" class="msg" role="status" aria-live="polite"></div>
   </div>
@@ -128,6 +133,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
     <div class="cast" id="dcast"></div>
     <div class="pv" id="dpv"></div>
     <div id="dmine" hidden>
+      <div class="seas" id="dseas" role="group" aria-label="Season" hidden></div>
       <div class="rl" id="drl">My rating</div>
       <div class="rate" id="drate" role="group" aria-labelledby="drl"></div>
       <textarea id="dtake" class="ntin" maxlength="1000" placeholder="My take (optional)" aria-label="My take"></textarea>
@@ -163,7 +169,23 @@ async function fn(params){
 const GRIP='<svg viewBox="0 0 20 20" fill="currentColor"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></svg>';
 let wOpen=true,wTop=false;
 const todo=()=>items.filter(i=>!i.watched_at).sort((a,b)=>(a.position-b.position)||(a.id-b.id));
-const seen=()=>items.filter(i=>i.watched_at).sort((a,b)=>(wTop?(b.my_rating||0)-(a.my_rating||0):0)||(a.watched_at<b.watched_at?1:-1));
+/* TMDB names TV genres differently from film ones: fold them together for the filter */
+const GFOLD={"Sci-Fi & Fantasy":["Science Fiction","Fantasy"],"Action & Adventure":["Action","Adventure"],"War & Politics":["War"]};
+const genresOf=i=>(i.genres||[]).flatMap(g=>GFOLD[g]||[g]);
+let wGenre="";
+const seasonKeys=i=>Object.keys(i.my_seasons||{}).map(Number).sort((a,b)=>a-b);
+/* sort value: the overall score, else the best season */
+const score=i=>i.my_rating||Math.max(0,...seasonKeys(i).map(k=>i.my_seasons[k].r||0));
+function mineText(i){
+  const a=[];if(i.my_rating)a.push(i.my_rating+"/10");
+  seasonKeys(i).forEach(k=>{if(i.my_seasons[k].r)a.push("S"+k+" "+i.my_seasons[k].r);});
+  return a.length?"Mine "+a.join(" \u00B7 "):"Not rated";
+}
+function takeText(i){
+  if(i.my_take)return i.my_take;
+  const k=seasonKeys(i).filter(k=>i.my_seasons[k].t).pop();return k?"S"+k+": "+i.my_seasons[k].t:"";
+}
+const seen=()=>items.filter(i=>i.watched_at).sort((a,b)=>(wTop?score(b)-score(a):0)||(a.watched_at<b.watched_at?1:-1));
 function openItem(it,from){openDetail({id:it.tmdb_id,media_type:it.media_type,title:it.title,year:it.year,poster_path:it.poster_path,overview:it.overview,rating:it.rating},from);}
 function rowFor(it,done){
   const li=document.createElement("li");li.className="it"+(done?" done":"");li.dataset.id=it.id;
@@ -173,10 +195,10 @@ function rowFor(it,done){
   const tx=document.createElement("div");tx.style.minWidth="0";
   const ti=document.createElement("div");ti.className="ti";ti.textContent=it.title;
   const me=document.createElement("div");me.className="me";me.textContent=mlabel(it.media_type)+(it.year?" · "+it.year:"")+(it.rating?" · \u2605 "+it.rating:"");
-  if(done){const y=document.createElement("span");y.className="mine";y.textContent=it.my_rating?" \u00B7 Mine "+it.my_rating+"/10":" \u00B7 Not rated";me.appendChild(y);}
+  if(done){const y=document.createElement("span");y.className="mine";y.textContent=" \u00B7 "+mineText(it);me.appendChild(y);}
   tx.append(ti,me);
-  if(done&&it.my_take){const k=document.createElement("div");k.className="nt take";k.textContent=it.my_take;tx.appendChild(k);}
-  if(it.note&&!(done&&it.my_take)){const n=document.createElement("div");n.className="nt";n.textContent="via "+it.note;tx.appendChild(n);}
+  if(done&&takeText(it)){const k=document.createElement("div");k.className="nt take";k.textContent=takeText(it);tx.appendChild(k);}
+  if(it.note&&!(done&&takeText(it))){const n=document.createElement("div");n.className="nt";n.textContent="via "+it.note;tx.appendChild(n);}
   o.append(th,tx);o.addEventListener("click",()=>openItem(it,o));
   const ck=document.createElement("button");ck.type="button";ck.className="ok";
   ck.textContent=done?"\u21A9":"\u2713";ck.setAttribute("aria-label",(done?"Move back to the list: ":"Mark as watched: ")+it.title);
@@ -195,20 +217,25 @@ function render(){
   const tg=$("wtoggle"),wl=$("wlist");
   tg.hidden=!w.length;tg.setAttribute("aria-expanded",wOpen?"true":"false");
   $("wlabel").textContent="Watched ("+w.length+")";$("wchev").textContent=wOpen?"\u2212":"+";
-  $("wsort").hidden=!(w.length>1&&wOpen);$("wsort").textContent=wTop?"Sorted by my rating":"Sorted by latest watched";
-  wl.hidden=!(w.length&&wOpen);wl.textContent="";if(wOpen)w.forEach(it=>wl.appendChild(rowFor(it,true)));
+  const gs=[...new Set(w.flatMap(genresOf))].sort(),sel=$("wgenre");
+  if(!gs.includes(wGenre))wGenre="";
+  sel.textContent="";["",...gs].forEach(g=>{const o=document.createElement("option");o.value=g;o.textContent=g||"All genres";sel.appendChild(o);});
+  sel.value=wGenre;sel.hidden=!gs.length;$("wctl").hidden=!(w.length>1&&wOpen);
+  $("wsort").textContent=wTop?"Sorted by my rating":"Sorted by latest watched";
+  wl.hidden=!(w.length&&wOpen);wl.textContent="";if(wOpen)w.filter(i=>!wGenre||genresOf(i).includes(wGenre)).forEach(it=>wl.appendChild(rowFor(it,true)));
   if(!sortable&&window.Sortable){
     sortable=Sortable.create(ul,{handle:".grip",animation:160,delay:120,delayOnTouchOnly:true,touchStartThreshold:4,onEnd:persistOrder});
   }
 }
 $("wtoggle").addEventListener("click",()=>{wOpen=!wOpen;render();});
 $("wsort").addEventListener("click",()=>{wTop=!wTop;render();});
+$("wgenre").addEventListener("change",e=>{wGenre=e.target.value;render();});
 /* rows added outside the page arrive without TMDB details: fill them in once */
 async function fillMissing(){
-  for(const it of items.filter(i=>!i.poster_path&&!i.overview)){
+  for(const it of items.filter(i=>!i.genres)){
     try{
       const d=await fn({type:it.media_type,id:String(it.tmdb_id)});
-      const patch={poster_path:d.poster_path||null,overview:d.overview||null,rating:d.rating||null,year:d.year||it.year};
+      const patch={poster_path:d.poster_path||null,overview:d.overview||null,rating:d.rating||null,year:d.year||it.year,genres:d.genres||[]};
       const {error}=await sb.from("watchlist").update(patch).eq("id",it.id);
       if(!error){Object.assign(it,patch);render();}
     }catch(e){}
@@ -248,7 +275,7 @@ async function removeItem(id){
 }
 async function addItem(d,noteText,watched){
   const max=items.reduce((m,i)=>Math.max(m,i.position||0),0);
-  const row={tmdb_id:d.id,media_type:d.media_type,title:d.title,year:d.year||null,poster_path:d.poster_path||null,overview:d.overview||null,rating:d.rating||null,position:max+1,note:noteText||null};
+  const row={tmdb_id:d.id,media_type:d.media_type,title:d.title,year:d.year||null,poster_path:d.poster_path||null,overview:d.overview||null,rating:d.rating||null,position:max+1,note:noteText||null,genres:d.genres||null};
   if(watched)row.watched_at=new Date().toISOString();
   const {data,error}=await sb.from("watchlist").insert(row).select("*").single();
   if(error)throw error;
@@ -267,17 +294,42 @@ async function saveMine(it,patch){
   if(error){dmsg("Couldn\u2019t save it: "+error.message,true);return false;}
   Object.assign(it,patch);render();return true;
 }
+/* season 0 = the whole title; my_seasons holds {"1":{r,t}} for TV */
+let season=0;
+function getMine(ex){return season?(ex.my_seasons||{})[season]||{}:{r:ex.my_rating,t:ex.my_take};}
+function putMine(ex,ch){
+  const m=Object.assign({},getMine(ex),ch);
+  if(!season)return saveMine(ex,{my_rating:m.r||null,my_take:m.t||null});
+  const all=Object.assign({},ex.my_seasons);
+  if(m.r||m.t)all[season]={r:m.r||null,t:m.t||null};else delete all[season];
+  return saveMine(ex,{my_seasons:Object.keys(all).length?all:null});
+}
 async function saveTake(ex){
   const v=$("dtake").value.trim()||null;
-  return (ex.my_take||null)===v?true:saveMine(ex,{my_take:v});
+  return (getMine(ex).t||null)===v?true:putMine(ex,{t:v});
 }
-function paintRate(ex){
-  const box=$("drate");box.textContent="";
-  for(let n=1;n<=10;n++){
-    const b=document.createElement("button");b.type="button";b.textContent=n;b.setAttribute("aria-label",n+" out of 10");b.setAttribute("aria-pressed",ex.my_rating===n?"true":"false");
-    b.onclick=async()=>{const v=ex.my_rating===n?null:n;if(await saveMine(ex,{my_rating:v})&&onList(cur)===ex){paintRate(ex);dmsg(v?"Rated "+v+"/10.":"Rating cleared.");}};
+function paintSeasons(ex){
+  const box=$("dseas"),n=ex.media_type==="tv"?Math.max(cur.seasons||0,...seasonKeys(ex)):0;
+  box.hidden=!n;box.textContent="";
+  for(let k=0;n&&k<=n;k++){
+    const b=document.createElement("button"),m=k&&(ex.my_seasons||{})[k];b.type="button";
+    b.textContent=k?"S"+k+(m&&m.r?" \u00B7 "+m.r:""):"Whole show";b.setAttribute("aria-pressed",season===k?"true":"false");
+    b.onclick=async()=>{if(k===season||!await saveTake(ex)||onList(cur)!==ex)return;season=k;$("dtake").value=getMine(ex).t||"";dmsg("");paintRate(ex);};
     box.appendChild(b);
   }
+}
+function paintRate(ex){
+  paintSeasons(ex);
+  $("drl").textContent=season?"My rating \u00B7 Season "+season:"My rating";
+  const box=$("drate"),now=getMine(ex).r||0,base=Math.floor(now),half=now>base;box.textContent="";
+  const set=async v=>{if(await putMine(ex,{r:v})&&onList(cur)===ex){paintRate(ex);dmsg(v?"Rated "+v+"/10.":"Rating cleared.");}};
+  for(let n=1;n<=10;n++){
+    const b=document.createElement("button");b.type="button";b.textContent=n;b.setAttribute("aria-label",n+" out of 10");b.setAttribute("aria-pressed",base===n?"true":"false");
+    b.onclick=()=>set(now===n?null:n);
+    box.appendChild(b);
+  }
+  const h=document.createElement("button");h.type="button";h.className="half";h.textContent=half?now+"/10":"+ half a point";h.setAttribute("aria-label","Half a point");h.setAttribute("aria-pressed",half?"true":"false");
+  h.disabled=!base||base===10;h.onclick=()=>set(half?base:base+.5);box.appendChild(h);
 }
 
 /* ---------- search ---------- */
@@ -355,7 +407,7 @@ function setAction(d,fresh){
     return;
   }
   const watched=!!ex.watched_at;
-  if(watched){paintRate(ex);if(fresh)$("dtake").value=ex.my_take||"";}
+  if(watched){if(fresh){season=seasonKeys(ex).pop()||0;$("dtake").value=getMine(ex).t||"";}paintRate(ex);}
   a.disabled=false;a.classList.toggle("ghost",watched);a.textContent=watched?"Move back to list":"Mark as watched";
   a.onclick=async()=>{
     if(!await saveNote(ex,$("dnote").value))return;
@@ -365,7 +417,7 @@ function setAction(d,fresh){
   };
   b.hidden=false;b.disabled=false;b.textContent="Save";
   b.onclick=async()=>{
-    const same=(ex.note||"")===$("dnote").value.trim().slice(0,200)&&(!watched||(ex.my_take||"")===$("dtake").value.trim());
+    const same=(ex.note||"")===$("dnote").value.trim().slice(0,200)&&(!watched||(getMine(ex).t||"")===$("dtake").value.trim());
     b.disabled=true;b.textContent="Saving\u2026";dmsg("");
     const ok=await saveNote(ex,$("dnote").value)&&(!watched||await saveTake(ex));
     b.textContent=ok?(same?"No changes":"Saved \u2713"):"Try again";
