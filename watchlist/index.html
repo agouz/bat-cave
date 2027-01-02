@@ -174,16 +174,21 @@ const GFOLD={"Sci-Fi & Fantasy":["Science Fiction","Fantasy"],"Action & Adventur
 const genresOf=i=>(i.genres||[]).flatMap(g=>GFOLD[g]||[g]);
 let wGenre="";
 const seasonKeys=i=>Object.keys(i.my_seasons||{}).map(Number).sort((a,b)=>a-b);
+/* a part with a name ("n") is a story arc; otherwise it is a numbered season */
+const named=i=>seasonKeys(i).some(k=>i.my_seasons[k].n);
+const partName=(i,k)=>((i.my_seasons||{})[k]||{}).n||"S"+k;
 /* sort value: the overall score, else the best season */
 const score=i=>i.my_rating||Math.max(0,...seasonKeys(i).map(k=>i.my_seasons[k].r||0));
 function mineText(i){
   const a=[];if(i.my_rating)a.push(i.my_rating+"/10");
-  seasonKeys(i).forEach(k=>{if(i.my_seasons[k].r)a.push("S"+k+" "+i.my_seasons[k].r);});
+  const rated=seasonKeys(i).filter(k=>i.my_seasons[k].r);
+  if(named(i)&&rated.length)a.push("best "+Math.max(...rated.map(k=>i.my_seasons[k].r))+" of "+rated.length+(rated.length===1?" arc":" arcs"));
+  else rated.forEach(k=>a.push("S"+k+" "+i.my_seasons[k].r));
   return a.length?"Mine "+a.join(" \u00B7 "):"Not rated";
 }
 function takeText(i){
   if(i.my_take)return i.my_take;
-  const k=seasonKeys(i).filter(k=>i.my_seasons[k].t).pop();return k?"S"+k+": "+i.my_seasons[k].t:"";
+  const k=seasonKeys(i).filter(k=>i.my_seasons[k].t).pop();return k?partName(i,k)+": "+i.my_seasons[k].t:"";
 }
 const seen=()=>items.filter(i=>i.watched_at).sort((a,b)=>(wTop?score(b)-score(a):0)||(a.watched_at<b.watched_at?1:-1));
 function openItem(it,from){openDetail({id:it.tmdb_id,media_type:it.media_type,title:it.title,year:it.year,poster_path:it.poster_path,overview:it.overview,rating:it.rating},from);}
@@ -301,7 +306,7 @@ function putMine(ex,ch){
   const m=Object.assign({},getMine(ex),ch);
   if(!season)return saveMine(ex,{my_rating:m.r||null,my_take:m.t||null});
   const all=Object.assign({},ex.my_seasons);
-  if(m.r||m.t)all[season]={r:m.r||null,t:m.t||null};else delete all[season];
+  if(m.r||m.t||m.n){all[season]={r:m.r||null,t:m.t||null};if(m.n)all[season].n=m.n;}else delete all[season];
   return saveMine(ex,{my_seasons:Object.keys(all).length?all:null});
 }
 async function saveTake(ex){
@@ -310,17 +315,18 @@ async function saveTake(ex){
 }
 function paintSeasons(ex){
   const box=$("dseas"),n=ex.media_type==="tv"?Math.max(cur.seasons||0,...seasonKeys(ex)):0;
+  const ks=!n?[]:named(ex)?[0,...seasonKeys(ex)]:Array.from({length:n+1},(_,k)=>k);
   box.hidden=!n;box.textContent="";
-  for(let k=0;n&&k<=n;k++){
+  for(const k of ks){
     const b=document.createElement("button"),m=k&&(ex.my_seasons||{})[k];b.type="button";
-    b.textContent=k?"S"+k+(m&&m.r?" \u00B7 "+m.r:""):"Whole show";b.setAttribute("aria-pressed",season===k?"true":"false");
+    b.textContent=k?partName(ex,k)+(m&&m.r?" \u00B7 "+m.r:""):"Whole show";b.setAttribute("aria-pressed",season===k?"true":"false");
     b.onclick=async()=>{if(k===season||!await saveTake(ex)||onList(cur)!==ex)return;season=k;$("dtake").value=getMine(ex).t||"";dmsg("");paintRate(ex);};
     box.appendChild(b);
   }
 }
 function paintRate(ex){
   paintSeasons(ex);
-  $("drl").textContent=season?"My rating \u00B7 Season "+season:"My rating";
+  $("drl").textContent=season?"My rating \u00B7 "+(((ex.my_seasons||{})[season]||{}).n||"Season "+season):"My rating";
   const box=$("drate"),now=getMine(ex).r||0,base=Math.floor(now),half=now>base;box.textContent="";
   const set=async v=>{if(await putMine(ex,{r:v})&&onList(cur)===ex){paintRate(ex);dmsg(v?"Rated "+v+"/10.":"Rating cleared.");}};
   for(let n=1;n<=10;n++){
