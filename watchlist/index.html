@@ -84,6 +84,15 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.sbg,.card{animation:none}}
+/* my rating */
+.mine{color:var(--gold);font-weight:700}
+.nt.take{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rl{font-family:var(--display);letter-spacing:.12em;text-transform:uppercase;font-size:13px;color:var(--dim);margin-bottom:8px}
+.rate{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.rate button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-family:var(--display);font-weight:800;font-size:20px;cursor:pointer}
+.rate button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#16110A}
+textarea.ntin{min-height:84px;padding:12px 14px;margin-top:10px;resize:vertical;line-height:1.4;display:block}
+.sortb{border:1px solid var(--line);border-radius:12px;background:var(--stone);color:var(--text);min-height:44px;padding:0 14px;font:600 14px var(--body);cursor:pointer;margin:0 0 8px}
 /* safe-top layer: a backdrop over the status bar so nothing scrolls visibly under the Dynamic Island; sticky bars sit below it */
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:9000;background:var(--bg);pointer-events:none}
 </style>
@@ -101,6 +110,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
     <ul id="list" class="list"></ul>
     <div id="empty" class="empty" hidden>Nothing here yet. Search above to add your first one.</div>
     <button id="wtoggle" class="whead" type="button" aria-expanded="false" hidden><span id="wlabel"></span><span id="wchev">+</span></button>
+    <button id="wsort" class="sortb" type="button" hidden></button>
     <ul id="wlist" class="list" style="margin-top:6px" hidden></ul>
     <div id="msg" class="msg" role="status" aria-live="polite"></div>
   </div>
@@ -117,6 +127,11 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
     <div class="ov" id="dov"></div>
     <div class="cast" id="dcast"></div>
     <div class="pv" id="dpv"></div>
+    <div id="dmine" hidden>
+      <div class="rl" id="drl">My rating</div>
+      <div class="rate" id="drate" role="group" aria-labelledby="drl"></div>
+      <textarea id="dtake" class="ntin" maxlength="1000" placeholder="My take (optional)" aria-label="My take"></textarea>
+    </div>
     <input id="dnote" class="ntin" type="text" maxlength="200" placeholder="Who suggested it? (optional)" aria-label="Who suggested it" autocomplete="off">
     <div class="msg" id="dmsg" role="status" aria-live="polite"></div>
     <div class="row2" id="dbtns"><button class="act" id="dact"></button><button class="act ghost" id="dact2" hidden></button></div>
@@ -146,9 +161,10 @@ async function fn(params){
 
 /* ---------- list ---------- */
 const GRIP='<svg viewBox="0 0 20 20" fill="currentColor"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></svg>';
-let wOpen=false;
+let wOpen=true,wTop=false;
 const todo=()=>items.filter(i=>!i.watched_at).sort((a,b)=>(a.position-b.position)||(a.id-b.id));
-const seen=()=>items.filter(i=>i.watched_at).sort((a,b)=>a.watched_at<b.watched_at?1:-1);
+const seen=()=>items.filter(i=>i.watched_at).sort((a,b)=>(wTop?(b.my_rating||0)-(a.my_rating||0):0)||(a.watched_at<b.watched_at?1:-1));
+function openItem(it,from){openDetail({id:it.tmdb_id,media_type:it.media_type,title:it.title,year:it.year,poster_path:it.poster_path,overview:it.overview,rating:it.rating},from);}
 function rowFor(it,done){
   const li=document.createElement("li");li.className="it"+(done?" done":"");li.dataset.id=it.id;
   if(!done){const g=document.createElement("button");g.type="button";g.className="grip";g.setAttribute("aria-label","Drag to reorder "+it.title);g.innerHTML=GRIP;li.appendChild(g);}
@@ -157,12 +173,14 @@ function rowFor(it,done){
   const tx=document.createElement("div");tx.style.minWidth="0";
   const ti=document.createElement("div");ti.className="ti";ti.textContent=it.title;
   const me=document.createElement("div");me.className="me";me.textContent=mlabel(it.media_type)+(it.year?" · "+it.year:"")+(it.rating?" · \u2605 "+it.rating:"");
+  if(done){const y=document.createElement("span");y.className="mine";y.textContent=it.my_rating?" \u00B7 Mine "+it.my_rating+"/10":" \u00B7 Not rated";me.appendChild(y);}
   tx.append(ti,me);
-  if(it.note){const n=document.createElement("div");n.className="nt";n.textContent="via "+it.note;tx.appendChild(n);}
-  o.append(th,tx);o.addEventListener("click",()=>openDetail({id:it.tmdb_id,media_type:it.media_type,title:it.title,year:it.year,poster_path:it.poster_path,overview:it.overview,rating:it.rating},o));
+  if(done&&it.my_take){const k=document.createElement("div");k.className="nt take";k.textContent=it.my_take;tx.appendChild(k);}
+  if(it.note&&!(done&&it.my_take)){const n=document.createElement("div");n.className="nt";n.textContent="via "+it.note;tx.appendChild(n);}
+  o.append(th,tx);o.addEventListener("click",()=>openItem(it,o));
   const ck=document.createElement("button");ck.type="button";ck.className="ok";
   ck.textContent=done?"\u21A9":"\u2713";ck.setAttribute("aria-label",(done?"Move back to the list: ":"Mark as watched: ")+it.title);
-  ck.addEventListener("click",()=>setWatched(it.id,!done));
+  ck.addEventListener("click",async()=>{if(await setWatched(it.id,!done)&&!done)openItem(it,ck);});
   const d=document.createElement("button");d.type="button";d.className="del";d.setAttribute("aria-label","Remove "+it.title);
   d.textContent=armed===it.id?"Remove?":"\u00D7";if(armed===it.id)d.classList.add("arm");
   d.addEventListener("click",()=>removeItem(it.id));
@@ -177,16 +195,29 @@ function render(){
   const tg=$("wtoggle"),wl=$("wlist");
   tg.hidden=!w.length;tg.setAttribute("aria-expanded",wOpen?"true":"false");
   $("wlabel").textContent="Watched ("+w.length+")";$("wchev").textContent=wOpen?"\u2212":"+";
+  $("wsort").hidden=!(w.length>1&&wOpen);$("wsort").textContent=wTop?"Sorted by my rating":"Sorted by latest watched";
   wl.hidden=!(w.length&&wOpen);wl.textContent="";if(wOpen)w.forEach(it=>wl.appendChild(rowFor(it,true)));
   if(!sortable&&window.Sortable){
     sortable=Sortable.create(ul,{handle:".grip",animation:160,delay:120,delayOnTouchOnly:true,touchStartThreshold:4,onEnd:persistOrder});
   }
 }
 $("wtoggle").addEventListener("click",()=>{wOpen=!wOpen;render();});
+$("wsort").addEventListener("click",()=>{wTop=!wTop;render();});
+/* rows added outside the page arrive without TMDB details: fill them in once */
+async function fillMissing(){
+  for(const it of items.filter(i=>!i.poster_path&&!i.overview)){
+    try{
+      const d=await fn({type:it.media_type,id:String(it.tmdb_id)});
+      const patch={poster_path:d.poster_path||null,overview:d.overview||null,rating:d.rating||null,year:d.year||it.year};
+      const {error}=await sb.from("watchlist").update(patch).eq("id",it.id);
+      if(!error){Object.assign(it,patch);render();}
+    }catch(e){}
+  }
+}
 async function load(){
   const {data,error}=await sb.from("watchlist").select("*").order("position",{ascending:true}).order("id",{ascending:true});
   if(error){setMsg("Couldn\u2019t load the list: "+error.message,true);return;}
-  items=data||[];render();
+  items=data||[];render();fillMissing();
 }
 async function persistOrder(){
   const ids=[...$("list").children].map(li=>+li.dataset.id);
@@ -205,8 +236,8 @@ async function setWatched(id,w){
   const it=items.find(i=>i.id===id);if(!it)return;
   const patch=w?{watched_at:new Date().toISOString()}:{watched_at:null,position:items.reduce((m,i)=>Math.max(m,i.position||0),0)+1};
   const {data,error}=await sb.from("watchlist").update(patch).eq("id",id).select("*").single();
-  if(error){setMsg("Couldn\u2019t update it: "+error.message,true);return;}
-  Object.assign(it,data);render();setMsg(w?"Moved to Watched.":"Back on your list.");
+  if(error){setMsg("Couldn\u2019t update it: "+error.message,true);return false;}
+  Object.assign(it,data);render();setMsg(w?"Moved to Watched.":"Back on your list.");return true;
 }
 async function removeItem(id){
   if(armed!==id){armed=id;clearTimeout(armT);armT=setTimeout(()=>{armed=null;render();},3000);render();return;}
@@ -215,9 +246,10 @@ async function removeItem(id){
   if(error){setMsg("Couldn\u2019t remove it: "+error.message,true);render();return;}
   items=items.filter(i=>i.id!==id);todo().forEach((it,i)=>it.position=i+1);render();setMsg("Removed.");
 }
-async function addItem(d,noteText){
+async function addItem(d,noteText,watched){
   const max=items.reduce((m,i)=>Math.max(m,i.position||0),0);
   const row={tmdb_id:d.id,media_type:d.media_type,title:d.title,year:d.year||null,poster_path:d.poster_path||null,overview:d.overview||null,rating:d.rating||null,position:max+1,note:noteText||null};
+  if(watched)row.watched_at=new Date().toISOString();
   const {data,error}=await sb.from("watchlist").insert(row).select("*").single();
   if(error)throw error;
   items.push(data);render();return data;
@@ -228,6 +260,24 @@ async function saveNote(it,text){
   const {error}=await sb.from("watchlist").update({note:v}).eq("id",it.id);
   if(error){$("dmsg").textContent="Couldn\u2019t save the note: "+error.message;$("dmsg").classList.add("err");return false;}
   it.note=v;render();return true;
+}
+
+async function saveMine(it,patch){
+  const {error}=await sb.from("watchlist").update(patch).eq("id",it.id);
+  if(error){dmsg("Couldn\u2019t save it: "+error.message,true);return false;}
+  Object.assign(it,patch);render();return true;
+}
+async function saveTake(ex){
+  const v=$("dtake").value.trim()||null;
+  return (ex.my_take||null)===v?true:saveMine(ex,{my_take:v});
+}
+function paintRate(ex){
+  const box=$("drate");box.textContent="";
+  for(let n=1;n<=10;n++){
+    const b=document.createElement("button");b.type="button";b.textContent=n;b.setAttribute("aria-label",n+" out of 10");b.setAttribute("aria-pressed",ex.my_rating===n?"true":"false");
+    b.onclick=async()=>{const v=ex.my_rating===n?null:n;if(await saveMine(ex,{my_rating:v})&&onList(cur)===ex){paintRate(ex);dmsg(v?"Rated "+v+"/10.":"Rating cleared.");}};
+    box.appendChild(b);
+  }
 }
 
 /* ---------- search ---------- */
@@ -284,10 +334,11 @@ function fillDetail(d,full){
   fillProviders(d);
 }
 function dmsg(t,err){const m=$("dmsg");m.textContent=t||"";m.classList.toggle("err",!!err);}
-function setAction(d){
+function setAction(d,fresh){
   const a=$("dact"),b=$("dact2"),ex=onList(d);
-  a.onclick=null;b.onclick=null;b.hidden=true;
-  $("dnote").value=ex?(ex.note||""):$("dnote").value;
+  a.onclick=null;b.onclick=null;b.hidden=true;b.disabled=false;
+  $("dmine").hidden=!(ex&&ex.watched_at);
+  if(ex&&fresh)$("dnote").value=ex.note||"";
   if(!ex){
     a.classList.remove("ghost");a.disabled=false;a.textContent="Add to my list";
     a.onclick=async()=>{
@@ -295,24 +346,36 @@ function setAction(d){
       try{await addItem(cur,$("dnote").value.trim().slice(0,200));dmsg("Added to the bottom of your list.");setAction(cur);setMsg("");$("q").value="";}
       catch(e){a.disabled=false;dmsg((e.code==="23505")?"Already on your list.":"Couldn\u2019t add it: "+e.message,true);}
     };
+    b.hidden=false;b.textContent="Seen it";
+    b.onclick=async()=>{
+      a.disabled=b.disabled=true;dmsg("Adding\u2026");
+      try{const it=await addItem(cur,$("dnote").value.trim().slice(0,200),true);if(onList(cur)===it){setAction(cur,true);dmsg("Added to Watched. Give it a rating.");}$("q").value="";}
+      catch(e){a.disabled=b.disabled=false;dmsg("Couldn\u2019t add it: "+e.message,true);}
+    };
     return;
   }
   const watched=!!ex.watched_at;
+  if(watched){paintRate(ex);if(fresh)$("dtake").value=ex.my_take||"";}
   a.disabled=false;a.classList.toggle("ghost",watched);a.textContent=watched?"Move back to list":"Mark as watched";
-  a.onclick=async()=>{await saveNote(ex,$("dnote").value);await setWatched(ex.id,!watched);closeDetail();};
-  b.hidden=false;b.disabled=false;b.textContent="Save note";
+  a.onclick=async()=>{
+    if(!await saveNote(ex,$("dnote").value))return;
+    if(watched&&!await saveTake(ex))return;
+    if(!await setWatched(ex.id,!watched)){dmsg("Couldn\u2019t update it. Try again.",true);return;}
+    if(watched)closeDetail();else{setAction(cur,true);dmsg("Marked as watched. Give it a rating.");}
+  };
+  b.hidden=false;b.disabled=false;b.textContent="Save";
   b.onclick=async()=>{
-    const same=(ex.note||"")===$("dnote").value.trim().slice(0,200);
+    const same=(ex.note||"")===$("dnote").value.trim().slice(0,200)&&(!watched||(ex.my_take||"")===$("dtake").value.trim());
     b.disabled=true;b.textContent="Saving\u2026";dmsg("");
-    const ok=await saveNote(ex,$("dnote").value);
+    const ok=await saveNote(ex,$("dnote").value)&&(!watched||await saveTake(ex));
     b.textContent=ok?(same?"No changes":"Saved \u2713"):"Try again";
-    if(ok)dmsg(same?"":"Note saved.");
-    setTimeout(()=>{b.disabled=false;b.textContent="Save note";},1600);
+    if(ok)dmsg(same?"":"Saved.");
+    setTimeout(()=>{b.disabled=false;b.textContent="Save";},1600);
   };
 }
 async function openDetail(d,from){
   opener=from||null;cur=Object.assign({},d);const tok=++dTok;
-  $("dnote").value="";fillDetail(cur,false);setAction(cur);dmsg("");
+  $("dnote").value="";$("dtake").value="";fillDetail(cur,false);setAction(cur,true);dmsg("");
   $("sheet").hidden=false;document.documentElement.style.overflow="hidden";$("sx").focus();
   try{
     const full=await fn({type:d.media_type,id:String(d.id)});
