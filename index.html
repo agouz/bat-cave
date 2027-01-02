@@ -379,7 +379,7 @@ const LIVE_FNS={
     return n?{t:n+' entries'+(data?' · seen '+data.filter(x=>x.seen).length+' of '+data.length:'')}:null;},
   '/lore/':async()=>{const [n,{data}]=await Promise.all([cnt('lore_entities'),sb.from('lore_settings').select('season,episode').eq('id',1).maybeSingle()]);
     return n?{t:n+' entries'+(data?' · watched to S'+data.season+'·E'+data.episode:'')}:null;},
-  '/watchlist/':async()=>{const n=await cnt('watchlist',q=>q.is('watched_at',null));return n==null?null:{t:n?n+' to watch':'Nothing queued'};},
+  '/watchlist/':async()=>{const n=await cnt('watchlist',q=>q.not('watched_at','is',null));return n==null?null:{t:n?n+' watched':'Nothing logged yet'};},
   '/wealth/':async()=>{const {data}=await sb.from('wealth_snapshots').select('snapshot_date').order('snapshot_date',{ascending:false}).limit(1);
     const n=daysSince(data&&data[0]&&data[0].snapshot_date);return n==null?null:{t:'Updated '+ago(n),warn:n>45};}
 };

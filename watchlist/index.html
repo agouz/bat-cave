@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Movies">
 <meta name="theme-color" content="#07080A">
-<title>Watch List</title>
+<title>Movies</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,10 +21,10 @@ body{background:radial-gradient(120% 60% at 50% -10%,#1b2230 0,transparent 60%),
   padding:env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
 .wrap{max-width:560px;margin:0 auto}
-header{padding:18px 0 10px}
-.eyebrow{font-family:var(--display);font-weight:700;letter-spacing:.3em;font-size:13px;color:var(--dim);text-transform:uppercase}
-h1{font-family:var(--display);font-weight:800;font-size:56px;line-height:.95;margin:4px 0 0;text-transform:uppercase;letter-spacing:.01em}
-h1 span{color:var(--gold)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:20px 0 8px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(40px,13vw,60px);line-height:.9;margin:0;text-transform:uppercase}
+.hop{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);color:var(--text);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.hop svg{width:16px;height:16px;color:var(--gold);flex:none}
 .sbox{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;padding:10px 0 12px;background:linear-gradient(var(--bg) 70%,transparent)}
 .sin{width:100%;min-height:56px;border-radius:16px;border:1px solid var(--line);background:var(--stone);color:var(--text);font:500 18px var(--body);padding:0 18px 0 48px;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%238D95A3' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M21 21l-4.3-4.3'/></svg>");background-repeat:no-repeat;background-position:16px center}
@@ -36,8 +37,7 @@ h1 span{color:var(--gold)}
 .sug .note{padding:16px;color:var(--dim);font-size:15px}
 .thumb{width:40px;height:60px;border-radius:5px;background:var(--stone) center/cover;border:1px solid var(--line);flex:none}
 .sug .tt{font-weight:600;line-height:1.2}
-.sug .mt{font-size:13px;color:var(--dim);font-family:var(--display);letter-spacing:.12em;text-transform:uppercase}
-.count{font-family:var(--display);letter-spacing:.2em;text-transform:uppercase;font-size:13px;color:var(--dim);margin:14px 2px 8px}
+.sug .mt{font-size:14px;color:var(--dim)}
 ul.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .it{display:flex;align-items:center;gap:10px;background:var(--stone);border:1px solid var(--line);border-radius:16px;padding:8px 6px 8px 4px;min-height:84px}
 .it.sortable-ghost{opacity:.35}.it.sortable-chosen{border-color:var(--gold)}
@@ -46,7 +46,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .open{flex:1;min-width:0;display:flex;gap:12px;align-items:center;border:none;background:none;color:var(--text);text-align:left;cursor:pointer;font:inherit;padding:0;min-height:68px}
 .it .thumb{width:46px;height:69px}
 .it .ti{font-weight:600;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.it .me{font-size:13px;color:var(--dim);font-family:var(--display);letter-spacing:.12em;text-transform:uppercase;margin-top:3px}
+.it .sub{font-size:14px;color:var(--dim);margin-top:3px}
 .del{min-width:48px;min-height:48px;border:none;background:none;color:var(--dim);font-size:22px;cursor:pointer;border-radius:10px;font-family:var(--display)}
 .del.arm{background:var(--ember);color:#fff;font-size:14px;letter-spacing:.08em;padding:0 12px}
 .empty{padding:36px 12px;text-align:center;color:var(--dim)}
@@ -75,19 +75,47 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .act.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
 .ok{min-width:48px;min-height:48px;border:none;background:none;color:var(--gold);font-size:22px;cursor:pointer;border-radius:10px;flex:none}
 .nt{font-size:14px;color:var(--gold);font-style:italic;margin-top:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.whead{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin-top:22px;border:none;background:none;color:var(--dim);font-family:var(--display);letter-spacing:.2em;text-transform:uppercase;font-size:13px;cursor:pointer;padding:0 2px}
-.it.done .ti,.it.done .thumb{opacity:.55}.it.done{min-height:72px;padding-left:10px}
-.pv{font-size:14px;line-height:1.6}.pv b{font-family:var(--display);letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:var(--dim);font-weight:700;margin-right:6px}
+.pv{font-size:14px;line-height:1.6}.pv b{font-size:14px;color:var(--dim);font-weight:600;margin-right:6px}
 .pv .none{color:var(--dim)}
 .ntin{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:500 16px var(--body);padding:0 14px}
 .ntin::placeholder{color:var(--dim)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.sbg,.card{animation:none}}
+/* collection: one shelf per score, the numeral stays beside its posters */
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 18px}
+.seg{display:flex;flex:1 1 100%;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;min-height:44px;padding:0 13px;border:none;background:none;color:var(--dim);font:600 15px var(--body);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--stone-2);color:var(--text)}
+.ctl select{flex:1 1 0;min-width:0}
+.shelf{display:grid;grid-template-columns:66px minmax(0,1fr);gap:12px;padding:18px 0;border-top:1px solid var(--line)}
+.shelf:first-child{border-top:none;padding-top:4px}
+.tier{position:sticky;top:calc(env(safe-area-inset-top,0px) + 88px);align-self:start}
+.num{font-family:var(--display);font-weight:800;font-size:50px;line-height:.9;letter-spacing:-.02em;color:var(--gold)}
+.num.sm{font-size:28px;line-height:1}
+.num.low{color:var(--dim)}
+.cap{font-size:13px;line-height:1.3;color:var(--dim);margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pc{position:relative;display:block;width:100%;aspect-ratio:2/3;padding:0;border:none;border-radius:6px;overflow:hidden;background:var(--stone-2);color:var(--text);cursor:pointer;font:600 13px/1.2 var(--body)}
+.pc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pc .nm{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:6px}
+.pc:active{transform:scale(.97)}
+.pc .sc{position:absolute;right:0;bottom:0;background:var(--gold);color:#16110A;font:800 17px/1 var(--display);padding:5px 7px;border-radius:6px 0 0 0}
+.pc .bt{position:absolute;left:0;right:0;bottom:0;background:rgba(7,8,10,.84);font-size:12px;padding:4px 2px;text-align:center}
+/* my verdict in the sheet */
+.verdict{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-items:start}
+.verdict .num{font-size:52px;min-width:44px}
+.verdict p{margin:0;line-height:1.5;overflow-wrap:anywhere}
+.verdict .pn{font-weight:600}
+.verdict .gap{grid-column:1/-1;height:6px}
+.quiet{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.quiet button,.edit{min-height:44px;padding:0 14px;border:none;background:none;color:var(--dim);font:600 15px var(--body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.edit{color:var(--gold);padding:0;justify-self:start}
+.quiet .arm{color:#E58A74}
 /* my rating */
 .mine{color:var(--gold);font-weight:700}
-.nt.take{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.rl{font-family:var(--display);letter-spacing:.12em;text-transform:uppercase;font-size:13px;color:var(--dim);margin-bottom:8px}
+.rl{font-weight:600;font-size:16px;margin-bottom:8px}
 .rate{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .rate button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-family:var(--display);font-weight:800;font-size:20px;cursor:pointer}
 .rate button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#16110A}
@@ -95,32 +123,40 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .seas{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .seas button{min-height:44px;min-width:48px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--text);font:600 14px var(--body);cursor:pointer}
 .seas button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
-textarea.ntin{min-height:84px;padding:12px 14px;margin-top:10px;resize:vertical;line-height:1.4;display:block}
+textarea.ntin{min-height:150px;padding:12px 14px;margin-top:10px;resize:vertical;line-height:1.4;display:block}
 .sortb{border:1px solid var(--line);border-radius:12px;background:var(--stone);color:var(--text);min-height:44px;padding:0 14px;font:600 14px var(--body);cursor:pointer;margin:0}
-.wctl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}select.sortb{max-width:100%;font-size:16px}
+.sortb{font-size:16px!important}
 /* safe-top layer: a backdrop over the status bar so nothing scrolls visibly under the Dynamic Island; sticky bars sit below it */
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:9000;background:var(--bg);pointer-events:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><div class="eyebrow">The Bat Cave</div><h1>Watch <span>List</span></h1></header>
+  <header><h1 id="ttl">Movies</h1><a class="hop" id="hop" href="#watch" hidden></a></header>
   <div id="gate" class="msg" hidden></div>
   <div id="app" hidden>
-    <div class="sbox" style="position:sticky"><div style="position:relative">
-      <input id="q" class="sin" type="search" placeholder="Add a movie or TV show…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search movies and TV shows">
+    <div class="sbox"><div style="position:relative">
+      <input id="q" class="sin" type="search" placeholder="Find or add a title" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Find or add a movie or show">
       <div id="sug" class="sug" role="listbox" hidden></div>
     </div></div>
-    <div id="count" class="count"></div>
-    <ul id="list" class="list"></ul>
-    <div id="empty" class="empty" hidden>Nothing here yet. Search above to add your first one.</div>
-    <button id="wtoggle" class="whead" type="button" aria-expanded="false" hidden><span id="wlabel"></span><span id="wchev">+</span></button>
-    <div class="wctl" id="wctl" hidden><select id="wgenre" class="sortb" aria-label="Filter by genre"></select><button id="wsort" class="sortb" type="button"></button></div>
-    <ul id="wlist" class="list" style="margin-top:6px" hidden></ul>
+    <div id="vcol">
+      <div class="ctl" id="ctl" hidden>
+        <div class="seg" id="wtype" role="group" aria-label="Show"><button type="button" data-t="">All</button><button type="button" data-t="movie">Films</button><button type="button" data-t="tv">Shows</button></div>
+        <select id="wgenre" class="sortb" aria-label="Filter by genre"></select>
+        <select id="wsort" class="sortb" aria-label="Sort"><option value="score">By score</option><option value="latest">By date</option></select>
+      </div>
+      <div id="shelves"></div>
+      <div id="cempty" class="empty" hidden></div>
+    </div>
+    <div id="vwatch" hidden>
+      <div id="count" class="cap" style="margin:4px 2px 10px"></div>
+      <ul id="list" class="list"></ul>
+      <div id="empty" class="empty" hidden>Your watch list is empty. Search above to add something.</div>
+    </div>
     <div id="msg" class="msg" role="status" aria-live="polite"></div>
   </div>
   <a class="back" href="../"><span>&#8592;</span> Back</a>
-  <div class="attr">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data is provided by JustWatch.</div>
+  <div class="attr">Title details and the TMDB score come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data is provided by JustWatch.</div>
 </div>
 
 <div id="sheet" class="sheet" hidden>
@@ -128,19 +164,24 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="dt">
     <button class="x" id="sx" aria-label="Close">&times;</button>
     <div class="dh"><div class="thumb" id="dp"></div><div><div class="dt" id="dt"></div><div class="dm" id="dm"></div></div></div>
-    <div class="tag" id="dtag"></div>
-    <div class="ov" id="dov"></div>
-    <div class="cast" id="dcast"></div>
-    <div class="pv" id="dpv"></div>
+    <div id="dview" class="verdict" hidden></div>
+    <button id="dedit" class="edit" type="button" hidden>Edit score and take</button>
     <div id="dmine" hidden>
       <div class="seas" id="dseas" role="group" aria-label="Season" hidden></div>
       <div class="rl" id="drl">My rating</div>
       <div class="rate" id="drate" role="group" aria-labelledby="drl"></div>
       <textarea id="dtake" class="ntin" maxlength="1000" placeholder="My take (optional)" aria-label="My take"></textarea>
     </div>
+    <div id="dinfo" style="display:grid;gap:14px">
+      <div class="tag" id="dtag"></div>
+      <div class="ov" id="dov"></div>
+      <div class="cast" id="dcast"></div>
+      <div class="pv" id="dpv"></div>
+    </div>
     <input id="dnote" class="ntin" type="text" maxlength="200" placeholder="Who suggested it? (optional)" aria-label="Who suggested it" autocomplete="off">
     <div class="msg" id="dmsg" role="status" aria-live="polite"></div>
     <div class="row2" id="dbtns"><button class="act" id="dact"></button><button class="act ghost" id="dact2" hidden></button></div>
+    <div class="quiet" id="dquiet" hidden><button type="button" id="dback">Move to watch list</button><button type="button" id="drem">Remove</button></div>
   </div>
 </div>
 
@@ -153,7 +194,6 @@ const IMG="https://image.tmdb.org/t/p/";
 let items=[],session=null,sortable=null,armed=null,armT=0,qTok=0,qTimer=0,cur=null,dTok=0,opener=null;
 
 function poster(el,path,size){el.style.backgroundImage=path?'url("'+IMG+size+path+'")':"";}
-function mlabel(t){return t==="tv"?"TV":"Movie";}
 function setMsg(t,err){const m=$("msg");m.textContent=t||"";m.classList.toggle("err",!!err);}
 
 async function fn(params){
@@ -167,7 +207,7 @@ async function fn(params){
 
 /* ---------- list ---------- */
 const GRIP='<svg viewBox="0 0 20 20" fill="currentColor"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></svg>';
-let wOpen=true,wTop=false;
+let wSort="score",wType="",editing=false;
 const todo=()=>items.filter(i=>!i.watched_at).sort((a,b)=>(a.position-b.position)||(a.id-b.id));
 /* TMDB names TV genres differently from film ones: fold them together for the filter */
 const GFOLD={"Sci-Fi & Fantasy":["Science Fiction","Fantasy"],"Action & Adventure":["Action","Adventure"],"War & Politics":["War"]};
@@ -179,62 +219,81 @@ const named=i=>seasonKeys(i).some(k=>i.my_seasons[k].n);
 const partName=(i,k)=>((i.my_seasons||{})[k]||{}).n||"S"+k;
 /* sort value: the overall score, else the best season */
 const score=i=>i.my_rating||Math.max(0,...seasonKeys(i).map(k=>i.my_seasons[k].r||0));
-function mineText(i){
-  const a=[];if(i.my_rating)a.push(i.my_rating+"/10");
-  const rated=seasonKeys(i).filter(k=>i.my_seasons[k].r);
-  if(named(i)&&rated.length)a.push("best "+Math.max(...rated.map(k=>i.my_seasons[k].r))+" of "+rated.length+(rated.length===1?" arc":" arcs"));
-  else rated.forEach(k=>a.push("S"+k+" "+i.my_seasons[k].r));
-  return a.length?"Mine "+a.join(" \u00B7 "):"Not rated";
-}
-function takeText(i){
-  if(i.my_take)return i.my_take;
-  const k=seasonKeys(i).filter(k=>i.my_seasons[k].t).pop();return k?partName(i,k)+": "+i.my_seasons[k].t:"";
-}
-const seen=()=>items.filter(i=>i.watched_at).sort((a,b)=>(wTop?score(b)-score(a):0)||(a.watched_at<b.watched_at?1:-1));
-function openItem(it,from){openDetail({id:it.tmdb_id,media_type:it.media_type,title:it.title,year:it.year,poster_path:it.poster_path,overview:it.overview,rating:it.rating},from);}
-function rowFor(it,done){
-  const li=document.createElement("li");li.className="it"+(done?" done":"");li.dataset.id=it.id;
-  if(!done){const g=document.createElement("button");g.type="button";g.className="grip";g.setAttribute("aria-label","Drag to reorder "+it.title);g.innerHTML=GRIP;li.appendChild(g);}
+const known=i=>i.watched_at&&new Date(i.watched_at).getFullYear()>2000; /* 2000-01-01 = watched, date unknown */
+const seen=()=>items.filter(i=>i.watched_at).sort((a,b)=>(new Date(b.watched_at)-new Date(a.watched_at))||(a.position-b.position)||(a.id-b.id));
+function openItem(it,from,edit){openDetail({id:it.tmdb_id,media_type:it.media_type,title:it.title,year:it.year,poster_path:it.poster_path,overview:it.overview,rating:it.rating},from,edit);}
+function rowFor(it){
+  const li=document.createElement("li");li.className="it";li.dataset.id=it.id;
+  const g=document.createElement("button");g.type="button";g.className="grip";g.setAttribute("aria-label","Drag to reorder "+it.title);g.innerHTML=GRIP;
   const o=document.createElement("button");o.type="button";o.className="open";
   const th=document.createElement("div");th.className="thumb";poster(th,it.poster_path,"w154");
   const tx=document.createElement("div");tx.style.minWidth="0";
   const ti=document.createElement("div");ti.className="ti";ti.textContent=it.title;
-  const me=document.createElement("div");me.className="me";me.textContent=mlabel(it.media_type)+(it.year?" · "+it.year:"")+(it.rating?" · \u2605 "+it.rating:"");
-  if(done){const y=document.createElement("span");y.className="mine";y.textContent=" \u00B7 "+mineText(it);me.appendChild(y);}
+  const me=document.createElement("div");me.className="sub";me.textContent=(it.media_type==="tv"?"Show":"Film")+(it.year?", "+it.year:"");
   tx.append(ti,me);
-  if(done&&takeText(it)){const k=document.createElement("div");k.className="nt take";k.textContent=takeText(it);tx.appendChild(k);}
-  if(it.note&&!(done&&takeText(it))){const n=document.createElement("div");n.className="nt";n.textContent="via "+it.note;tx.appendChild(n);}
+  if(it.note){const n=document.createElement("div");n.className="nt";n.textContent="Suggested by "+it.note;tx.appendChild(n);}
   o.append(th,tx);o.addEventListener("click",()=>openItem(it,o));
-  const ck=document.createElement("button");ck.type="button";ck.className="ok";
-  ck.textContent=done?"\u21A9":"\u2713";ck.setAttribute("aria-label",(done?"Move back to the list: ":"Mark as watched: ")+it.title);
-  ck.addEventListener("click",async()=>{if(await setWatched(it.id,!done)&&!done)openItem(it,ck);});
+  const ck=document.createElement("button");ck.type="button";ck.className="ok";ck.textContent="\u2713";ck.setAttribute("aria-label","Seen it: "+it.title);
+  ck.addEventListener("click",async()=>{if(await setWatched(it.id,true))openItem(it,ck,true);});
   const d=document.createElement("button");d.type="button";d.className="del";d.setAttribute("aria-label","Remove "+it.title);
   d.textContent=armed===it.id?"Remove?":"\u00D7";if(armed===it.id)d.classList.add("arm");
   d.addEventListener("click",()=>removeItem(it.id));
-  li.append(o,ck,d);return li;
+  li.append(g,o,ck,d);return li;
 }
+function card(it,badge){
+  const b=document.createElement("button");b.type="button";b.className="pc";b.dataset.id=it.id;
+  const sc=score(it),parts=!it.my_rating&&sc;
+  b.setAttribute("aria-label",it.title+(it.year?" ("+it.year+")":"")+(sc?", "+sc+" out of 10":", not rated"));
+  const nm=document.createElement("span");nm.className="nm";nm.textContent=it.title;b.appendChild(nm);
+  if(it.poster_path){const im=document.createElement("img");im.loading="lazy";im.alt="";im.src=IMG+"w342"+it.poster_path;im.onerror=()=>im.remove();b.appendChild(im);}
+  if(badge&&sc){const s=document.createElement("span");s.className="sc";s.textContent=sc;b.appendChild(s);}
+  else if(!badge&&parts&&seasonKeys(it).length>1){const t=document.createElement("span");t.className="bt";t.textContent=named(it)?"Best arc":"Best season";b.appendChild(t);}
+  b.addEventListener("click",()=>openItem(it,b));return b;
+}
+/* the owner's own scale, in his words */
+const meaning=n=>n>=9.5?"Best of the best":n>=9?"Really love it":n>=8?"Really good, a few flaws":n>=7?"Fun, not great":"Not good";
+function shelf(label,cap,list,cls,badge){
+  const s=document.createElement("section");s.className="shelf";
+  const t=document.createElement("div");t.className="tier";
+  const n=document.createElement("div");n.className="num "+cls;n.textContent=label;t.appendChild(n);
+  if(cap){const c=document.createElement("div");c.className="cap";c.textContent=cap;t.appendChild(c);}
+  const g=document.createElement("div");g.className="grid";list.forEach(i=>g.appendChild(card(i,badge)));
+  s.append(t,g);return s;
+}
+const BOOK='<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 1.5h10V15L8 11.2 3 15z"/></svg>';
 function render(){
-  const t=todo(),w=seen();
-  const ul=$("list");ul.textContent="";t.forEach(it=>ul.appendChild(rowFor(it,false)));
-  $("empty").hidden=t.length>0;
-  $("empty").textContent=w.length?"Nothing left to watch. Search above to add something.":"Nothing here yet. Search above to add your first one.";
-  $("count").textContent=t.length?(t.length+(t.length===1?" title":" titles")+" · drag to reorder"):"";
-  const tg=$("wtoggle"),wl=$("wlist");
-  tg.hidden=!w.length;tg.setAttribute("aria-expanded",wOpen?"true":"false");
-  $("wlabel").textContent="Watched ("+w.length+")";$("wchev").textContent=wOpen?"\u2212":"+";
-  const gs=[...new Set(w.flatMap(genresOf))].sort(),sel=$("wgenre");
+  const t=todo(),w=seen(),watch=location.hash==="#watch";
+  $("vcol").hidden=watch;$("vwatch").hidden=!watch;$("ttl").textContent=watch?"Watch list":"Movies";document.title=watch?"Watch list":"Movies";
+  const hop=$("hop");hop.hidden=false;
+  if(watch){hop.href="#";hop.textContent="\u2039 Movies";}
+  else{hop.href="#watch";hop.innerHTML=BOOK;hop.append(t.length?"Watch list ("+t.length+")":"Watch list");}
+  /* watch list */
+  const ul=$("list");ul.textContent="";t.forEach(it=>ul.appendChild(rowFor(it)));
+  $("empty").hidden=t.length>0;$("count").textContent=t.length>1?"Drag to change the order":"";
+  if(!sortable&&window.Sortable)sortable=Sortable.create(ul,{handle:".grip",animation:160,delay:120,delayOnTouchOnly:true,touchStartThreshold:4,onEnd:persistOrder});
+  /* collection */
+  const typed=w.filter(i=>!wType||i.media_type===wType);
+  const gs=[...new Set(typed.flatMap(genresOf))].sort(),sel=$("wgenre");
   if(!gs.includes(wGenre))wGenre="";
-  sel.textContent="";["",...gs].forEach(g=>{const o=document.createElement("option");o.value=g;o.textContent=g||"All genres";sel.appendChild(o);});
-  sel.value=wGenre;sel.hidden=!gs.length;$("wctl").hidden=!(w.length>1&&wOpen);
-  $("wsort").textContent=wTop?"Sorted by my rating":"Sorted by latest watched";
-  wl.hidden=!(w.length&&wOpen);wl.textContent="";if(wOpen)w.filter(i=>!wGenre||genresOf(i).includes(wGenre)).forEach(it=>wl.appendChild(rowFor(it,true)));
-  if(!sortable&&window.Sortable){
-    sortable=Sortable.create(ul,{handle:".grip",animation:160,delay:120,delayOnTouchOnly:true,touchStartThreshold:4,onEnd:persistOrder});
+  sel.textContent="";["",...gs].forEach(g=>{const o=document.createElement("option");o.value=g;o.textContent=g||"All genres";sel.appendChild(o);});sel.value=wGenre;
+  document.querySelectorAll("#wtype button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===wType?"true":"false"));
+  $("ctl").hidden=!w.length;
+  const list=typed.filter(i=>!wGenre||genresOf(i).includes(wGenre)),box=$("shelves");box.textContent="";
+  const groups=new Map(),put=(k,i)=>{if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);};
+  if(wSort==="score"){
+    list.forEach(i=>put(score(i),i));
+    [...groups.keys()].sort((a,b)=>(a===0?-1:b===0?1:b-a)).forEach(k=>box.appendChild(k?shelf(String(k),meaning(k),groups.get(k),k<7?"low":"",false):shelf("New","Not rated yet",groups.get(k),"sm",false)));
+  }else{
+    const f=new Intl.DateTimeFormat("en-AU",{month:"short",year:"numeric",timeZone:"Australia/Sydney"});
+    list.forEach(i=>put(known(i)?f.format(new Date(i.watched_at)):"",i));
+    groups.forEach((v,k)=>{const [m,y]=k.split(" ");box.appendChild(k?shelf(m,y,v,"sm",true):shelf("Older","Date unknown",v,"sm low",true));});
   }
+  $("cempty").hidden=list.length>0;$("cempty").textContent=w.length?"Nothing matches that filter.":"Search for something you\u2019ve watched and tap Seen it.";
 }
-$("wtoggle").addEventListener("click",()=>{wOpen=!wOpen;render();});
-$("wsort").addEventListener("click",()=>{wTop=!wTop;render();});
+window.addEventListener("hashchange",()=>{setMsg("");render();scrollTo(0,0);});
+$("wtype").addEventListener("click",e=>{const b=e.target.closest("button");if(b){wType=b.dataset.t;render();}});
 $("wgenre").addEventListener("change",e=>{wGenre=e.target.value;render();});
+$("wsort").addEventListener("change",e=>{wSort=e.target.value;render();});
 /* rows added outside the page arrive without TMDB details: fill them in once */
 async function fillMissing(){
   for(const it of items.filter(i=>!i.genres)){
@@ -269,7 +328,7 @@ async function setWatched(id,w){
   const patch=w?{watched_at:new Date().toISOString()}:{watched_at:null,position:items.reduce((m,i)=>Math.max(m,i.position||0),0)+1};
   const {data,error}=await sb.from("watchlist").update(patch).eq("id",id).select("*").single();
   if(error){setMsg("Couldn\u2019t update it: "+error.message,true);return false;}
-  Object.assign(it,data);render();setMsg(w?"Moved to Watched.":"Back on your list.");return true;
+  Object.assign(it,data);render();setMsg(w?"Added to Movies.":"Moved to your watch list.");return true;
 }
 async function removeItem(id){
   if(armed!==id){armed=id;clearTimeout(armT);armT=setTimeout(()=>{armed=null;render();},3000);render();return;}
@@ -326,7 +385,7 @@ function paintSeasons(ex){
 }
 function paintRate(ex){
   paintSeasons(ex);
-  $("drl").textContent=season?"My rating \u00B7 "+(((ex.my_seasons||{})[season]||{}).n||"Season "+season):"My rating";
+  $("drl").textContent=season?"My rating for "+(((ex.my_seasons||{})[season]||{}).n||"season "+season):"My rating";
   const box=$("drate"),now=getMine(ex).r||0,base=Math.floor(now),half=now>base;box.textContent="";
   const set=async v=>{if(await putMine(ex,{r:v})&&onList(cur)===ex){paintRate(ex);dmsg(v?"Rated "+v+"/10.":"Rating cleared.");}};
   for(let n=1;n<=10;n++){
@@ -354,7 +413,8 @@ async function search(q){
       const th=document.createElement("div");th.className="thumb";poster(th,x.poster_path,"w92");
       const t=document.createElement("div");
       const a=document.createElement("div");a.className="tt";a.textContent=x.title;
-      const m=document.createElement("div");m.className="mt";m.textContent=mlabel(x.media_type)+(x.year?" · "+x.year:"");
+      const m=document.createElement("div");m.className="mt";const mine=onList(x),sc=mine&&score(mine);m.textContent=(x.media_type==="tv"?"Show":"Film")+(x.year?", "+x.year:"");
+      if(mine){const k=document.createElement("span");k.className="mine";k.textContent=sc?" You gave it "+sc:mine.watched_at?" Seen, not rated":" On your watch list";m.appendChild(k);}
       t.append(a,m);b.append(th,t);
       b.addEventListener("click",()=>{showSug([]);openDetail(x,$("q"));});
       return b;
@@ -381,10 +441,10 @@ function fillProviders(d){
 }
 function fillDetail(d,full){
   $("dt").textContent=d.title;poster($("dp"),d.poster_path,"w342");
-  const bits=[mlabel(d.media_type)];if(d.year)bits.push(d.year);
+  const bits=[d.media_type==="tv"?"Show":"Film"];if(d.year)bits.push(d.year);
   if(d.runtime)bits.push(d.runtime+" min");if(d.seasons)bits.push(d.seasons+(d.seasons===1?" season":" seasons"));
-  if(d.rating)bits.push("\u2605 "+d.rating);
-  const dm=$("dm");dm.textContent=bits.join(" \u00B7 ");
+  if(d.rating)bits.push("TMDB "+d.rating);
+  const dm=$("dm");dm.textContent=bits.join(", ");
   if(d.genres&&d.genres.length){dm.appendChild(document.createElement("br"));dm.append(d.genres.join(", "));}
   $("dtag").textContent=d.tagline||"";
   $("dov").textContent=d.overview||(full?"No description available.":"Loading\u2026");
@@ -392,47 +452,65 @@ function fillDetail(d,full){
   fillProviders(d);
 }
 function dmsg(t,err){const m=$("dmsg");m.textContent=t||"";m.classList.toggle("err",!!err);}
+/* my verdict, read first: overall score and take, then each season or arc */
+function paintView(ex){
+  const v=$("dview");v.textContent="";
+  const line=(r,name,t)=>{
+    const n=document.createElement("div");n.className="num"+(r&&r<7?" low":"");n.textContent=r||"\u2013";
+    const x=document.createElement("div");
+    if(name){const p=document.createElement("p");p.className="pn";p.textContent=name;x.appendChild(p);}
+    if(t){const p=document.createElement("p");p.textContent=t;x.appendChild(p);}
+    v.append(n,x);
+  };
+  const ks=seasonKeys(ex);
+  if(ex.my_rating||ex.my_take||!ks.length)line(ex.my_rating,ks.length?"Whole show":"",ex.my_take||(ex.my_rating?meaning(ex.my_rating):"Not rated yet"));
+  ks.slice().reverse().forEach(k=>{const m=ex.my_seasons[k];line(m.r,m.n||"Season "+k,m.t);});
+}
+/* fresh = the sheet just opened or changed state, so the inputs may be refilled; otherwise typed text is left alone */
 function setAction(d,fresh){
-  const a=$("dact"),b=$("dact2"),ex=onList(d);
-  a.onclick=null;b.onclick=null;b.hidden=true;b.disabled=false;
-  $("dmine").hidden=!(ex&&ex.watched_at);
-  if(ex&&fresh)$("dnote").value=ex.note||"";
+  const a=$("dact"),b=$("dact2"),ex=onList(d),watched=!!(ex&&ex.watched_at),edit=watched&&editing;
+  a.onclick=b.onclick=null;a.disabled=b.disabled=false;b.hidden=true;a.classList.remove("ghost");
+  $("dview").hidden=$("dedit").hidden=!watched||edit;$("dmine").hidden=!edit;$("dinfo").hidden=edit;$("dinfo").style.display=edit?"none":"grid";
+  $("dnote").hidden=watched&&!edit;$("dbtns").hidden=watched&&!edit;$("dquiet").hidden=!edit;
+  $("dbtns").style.gridTemplateColumns=edit?"1fr":"";
+  if(fresh&&ex)$("dnote").value=ex.note||"";
   if(!ex){
-    a.classList.remove("ghost");a.disabled=false;a.textContent="Add to my list";
-    a.onclick=async()=>{
-      a.disabled=true;dmsg("Adding\u2026");
-      try{await addItem(cur,$("dnote").value.trim().slice(0,200));dmsg("Added to the bottom of your list.");setAction(cur);setMsg("");$("q").value="";}
-      catch(e){a.disabled=false;dmsg((e.code==="23505")?"Already on your list.":"Couldn\u2019t add it: "+e.message,true);}
-    };
-    b.hidden=false;b.textContent="Seen it";
-    b.onclick=async()=>{
+    a.textContent="Seen it";b.hidden=false;b.textContent="Watch later";
+    const add=w=>async()=>{
       a.disabled=b.disabled=true;dmsg("Adding\u2026");
-      try{const it=await addItem(cur,$("dnote").value.trim().slice(0,200),true);if(onList(cur)===it){setAction(cur,true);dmsg("Added to Watched. Give it a rating.");}$("q").value="";}
-      catch(e){a.disabled=b.disabled=false;dmsg("Couldn\u2019t add it: "+e.message,true);}
+      try{const it=await addItem(cur,$("dnote").value.trim().slice(0,200),w);$("q").value="";if(onList(cur)===it){editing=w;setAction(cur,true);dmsg(w?"Added to Movies. Give it a score.":"Added to your watch list.");}}
+      catch(e){a.disabled=b.disabled=false;dmsg(e.code==="23505"?"It\u2019s already in the app.":"Couldn\u2019t add it: "+e.message,true);}
     };
+    a.onclick=add(true);b.onclick=add(false);return;
+  }
+  if(!watched){
+    a.textContent="Seen it";b.hidden=false;b.textContent="Save note";
+    a.onclick=async()=>{
+      if(!await saveNote(ex,$("dnote").value))return;
+      if(!await setWatched(ex.id,true)){dmsg("Couldn\u2019t update it. Try again.",true);return;}
+      if(onList(cur)===ex){editing=true;setAction(cur,true);dmsg("Added to Movies. Give it a score.");}
+    };
+    b.onclick=async()=>{b.disabled=true;const ok=await saveNote(ex,$("dnote").value);b.disabled=false;if(ok)dmsg("Note saved.");};
     return;
   }
-  const watched=!!ex.watched_at;
-  if(watched){if(fresh){season=seasonKeys(ex).pop()||0;$("dtake").value=getMine(ex).t||"";}paintRate(ex);}
-  a.disabled=false;a.classList.toggle("ghost",watched);a.textContent=watched?"Move back to list":"Mark as watched";
+  if(!edit){paintView(ex);return;}
+  if(fresh){season=seasonKeys(ex).pop()||0;$("dtake").value=getMine(ex).t||"";const r=$("drem");r.textContent="Remove";r.classList.remove("arm");}
+  paintRate(ex);
+  a.textContent="Save";
   a.onclick=async()=>{
-    if(!await saveNote(ex,$("dnote").value))return;
-    if(watched&&!await saveTake(ex))return;
-    if(!await setWatched(ex.id,!watched)){dmsg("Couldn\u2019t update it. Try again.",true);return;}
-    if(watched)closeDetail();else{setAction(cur,true);dmsg("Marked as watched. Give it a rating.");}
-  };
-  b.hidden=false;b.disabled=false;b.textContent="Save";
-  b.onclick=async()=>{
-    const same=(ex.note||"")===$("dnote").value.trim().slice(0,200)&&(!watched||(getMine(ex).t||"")===$("dtake").value.trim());
-    b.disabled=true;b.textContent="Saving\u2026";dmsg("");
-    const ok=await saveNote(ex,$("dnote").value)&&(!watched||await saveTake(ex));
-    b.textContent=ok?(same?"No changes":"Saved \u2713"):"Try again";
-    if(ok)dmsg(same?"":"Saved.");
-    setTimeout(()=>{b.disabled=false;b.textContent="Save";},1600);
+    a.disabled=true;const ok=await saveNote(ex,$("dnote").value)&&await saveTake(ex);a.disabled=false;
+    if(ok&&onList(cur)===ex){editing=false;setAction(cur,true);dmsg("Saved.");}
   };
 }
-async function openDetail(d,from){
-  opener=from||null;cur=Object.assign({},d);const tok=++dTok;
+$("dedit").addEventListener("click",()=>{editing=true;dmsg("");setAction(cur,true);});
+$("dback").addEventListener("click",async()=>{const ex=onList(cur);if(ex&&await saveTake(ex)&&await setWatched(ex.id,false))closeDetail();});
+$("drem").addEventListener("click",async()=>{
+  const ex=onList(cur),b=$("drem");if(!ex)return;
+  if(!b.classList.contains("arm")){b.classList.add("arm");b.textContent="Tap again to remove";return;}
+  armed=ex.id;await removeItem(ex.id);if(!onList(cur))closeDetail();else dmsg("Couldn\u2019t remove it. Try again.",true);
+});
+async function openDetail(d,from,edit){
+  opener=from||null;cur=Object.assign({},d);const tok=++dTok;const own=onList(d);editing=!!(edit||(own&&own.watched_at&&!score(own)&&!own.my_take&&!own.my_seasons));
   $("dnote").value="";$("dtake").value="";fillDetail(cur,false);setAction(cur,true);dmsg("");
   $("sheet").hidden=false;document.documentElement.style.overflow="hidden";$("sx").focus();
   try{
